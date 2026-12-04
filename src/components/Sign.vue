@@ -224,253 +224,248 @@
 <style></style>
 
 <script setup>
+import { ref, reactive, onMounted } from "vue";
 import { FolderOpened, QuestionFilled } from "@element-plus/icons-vue";
 import { ElMessage } from "element-plus";
 import { internationalization } from "../utils/i18nServices/client.js";
-</script>
 
-<script>
-export default {
-  props: {
-    keyname: {
-      type: String,
-      required: true,
-    },
-    advancedSetting: {
-      type: Boolean,
-      required: true,
-    },
+const props = defineProps({
+  keyname: {
+    type: String,
+    required: true,
   },
-  data() {
-    return {
-      input_apk: "",
-      api: {
-        auto: {
-          min: true,
-          max: true,
-        },
-        min: 1,
-        max: 1,
-      },
-      signplan: {
-        auto: true,
-        plans: [],
-      },
-      zipalign: {
-        status: false,
-        config: {
-          P: 16,
-          Zopfli: false,
-        },
-        options: {
-          P: [
-            {
-              value: 4,
-              label: "4KiB",
-            },
-            {
-              value: 16,
-              label: "16KiB",
-            },
-            {
-              value: 64,
-              label: "64KiB",
-            },
-          ],
-        },
-      },
-      output: {
-        rewrite: true,
-        path: "",
-        showSignLog: false,
-      },
-      sign: false,
-      stdout: "",
-      i18n: {
-        apkLocation: undefined,
-        minAndroidApi: undefined,
-        autoDecideMinSDK: undefined,
-        minSDKTooltip: undefined,
-        autoDecideMaxSDK: undefined,
-        maxSDKTooltip: undefined,
-        signingScheme: undefined,
-        signingSchemeTooltip: undefined,
-        autoDecideScheme: undefined,
-        selectScheme: undefined,
-        zipalignTitle: undefined,
-        zipalignTooltip: undefined,
-        useZipalign: undefined,
-        pageSize: undefined,
-        useZopfliRecompress: undefined,
-        exportApkTo: undefined,
-        overwriteOriginal: undefined,
-        showLog: undefined,
-        sign: undefined,
-        CheckDeficiencies: undefined,
-        signSuccess: undefined,
-        signFailed: undefined,
-        noApksignerLocation: undefined,
-        noZipalignLocation: undefined,
-        fileNotExists: undefined,
-      },
-    };
+  advancedSetting: {
+    type: Boolean,
+    required: true,
   },
-  methods: {
-    open_input_apk() {
-      window.electronAPI
-        .openFile([
-          {
-            name: "APK",
-            extensions: ["apk"],
-          },
-        ])
-        .then((result) => {
-          this.input_apk = result;
-        });
-    },
-    save_apk() {
-      window.electronAPI
-        .saveFile([
-          {
-            name: "APK",
-            extensions: ["apk"],
-          },
-        ])
-        .then((result) => {
-          this.output.path = result;
-        });
-    },
-    signButton() {
-      this.sign = true;
-      this.stdout = "";
+});
 
-      // 1. Validate input
-      if (!this.input_apk) {
+const input_apk = ref("");
+const api = reactive({
+  auto: {
+    min: true,
+    max: true,
+  },
+  min: 1,
+  max: 1,
+});
+const signplan = reactive({
+  auto: true,
+  plans: [],
+});
+const zipalign = reactive({
+  status: false,
+  config: {
+    P: 16,
+    Zopfli: false,
+  },
+  options: {
+    P: [
+      {
+        value: 4,
+        label: "4KiB",
+      },
+      {
+        value: 16,
+        label: "16KiB",
+      },
+      {
+        value: 64,
+        label: "64KiB",
+      },
+    ],
+  },
+});
+const output = reactive({
+  rewrite: true,
+  path: "",
+  showSignLog: false,
+});
+const sign = ref(false);
+const stdout = ref("");
+const i18n = reactive({
+  apkLocation: undefined,
+  minAndroidApi: undefined,
+  autoDecideMinSDK: undefined,
+  minSDKTooltip: undefined,
+  autoDecideMaxSDK: undefined,
+  maxSDKTooltip: undefined,
+  signingScheme: undefined,
+  signingSchemeTooltip: undefined,
+  autoDecideScheme: undefined,
+  selectScheme: undefined,
+  zipalignTitle: undefined,
+  zipalignTooltip: undefined,
+  useZipalign: undefined,
+  pageSize: undefined,
+  useZopfliRecompress: undefined,
+  exportApkTo: undefined,
+  overwriteOriginal: undefined,
+  showLog: undefined,
+  sign: undefined,
+  CheckDeficiencies: undefined,
+  signSuccess: undefined,
+  signFailed: undefined,
+  noApksignerLocation: undefined,
+  noZipalignLocation: undefined,
+  fileNotExists: undefined,
+});
+
+function open_input_apk() {
+  window.electronAPI
+    .openFile([
+      {
+        name: "APK",
+        extensions: ["apk"],
+      },
+    ])
+    .then((result) => {
+      input_apk.value = result;
+    });
+}
+
+function save_apk() {
+  window.electronAPI
+    .saveFile([
+      {
+        name: "APK",
+        extensions: ["apk"],
+      },
+    ])
+    .then((result) => {
+      output.path = result;
+    });
+}
+
+function signButton() {
+  sign.value = true;
+  stdout.value = "";
+
+  // 1. Validate input
+  if (!input_apk.value) {
+    ElMessage({
+      message: i18n.CheckDeficiencies,
+      type: "error",
+      plain: true,
+    });
+    sign.value = false;
+    return;
+  }
+
+  // 2. Check if file exists
+  window.electronAPI.checkFileExists(input_apk.value).then((exists) => {
+    if (!exists) {
+      ElMessage({
+        message: i18n.fileNotExists(input_apk.value),
+        type: "error",
+        plain: true,
+      });
+      sign.value = false;
+      return;
+    }
+
+    // 3. Copy to temporary directory
+    window.electronAPI.CopyToTmp(input_apk.value).then((tmpPath) => {
+      const key = window.electronAPI.config.get("keys")[props.keyname];
+      const apksigner = window.electronAPI.config.get("apksigner");
+      const zipalignPath = window.electronAPI.config.get("zipalign");
+
+      // Validate apksigner path
+      if (!apksigner) {
         ElMessage({
-          message: this.i18n.CheckDeficiencies,
+          message: i18n.noApksignerLocation,
           type: "error",
           plain: true,
         });
-        this.sign = false;
+        sign.value = false;
         return;
       }
 
-      // 2. Check if file exists
-      window.electronAPI.checkFileExists(this.input_apk).then((exists) => {
-        if (!exists) {
+      // Validate output path if not overwriting
+      if (!output.rewrite && !output.path) {
+        ElMessage({
+          message: i18n.CheckDeficiencies,
+          type: "error",
+          plain: true,
+        });
+        sign.value = false;
+        return;
+      }
+
+      // 4. Build options object
+      const options = {
+        apkPath: tmpPath,
+        outputPath: output.rewrite ? input_apk.value : output.path,
+        overwrite: output.rewrite,
+        keystore: key.keystore,
+        keyAlias: key.keyalias,
+        keyPassword: key.keypasswd,
+        apksignerPath: apksigner,
+      };
+
+      // 5. Add advanced settings
+      if (props.advancedSetting) {
+        if (!api.auto.min) {
+          options.minSdkVersion = api.min;
+        }
+        if (!api.auto.max) {
+          options.maxSdkVersion = api.max;
+        }
+
+        if (!signplan.auto) {
+          options.v1SigningEnabled = signplan.plans.includes("V1");
+          options.v2SigningEnabled = signplan.plans.includes("V2");
+          options.v3SigningEnabled = signplan.plans.includes("V3");
+          options.v4SigningEnabled = signplan.plans.includes("V4");
+        }
+
+        if (zipalign.status) {
+          if (!zipalignPath) {
+            ElMessage({
+              message: i18n.noZipalignLocation,
+              type: "error",
+              plain: true,
+            });
+            sign.value = false;
+            return;
+          }
+          options.useZipalign = true;
+          options.zipalignPath = zipalignPath;
+          options.pageSize = zipalign.config.P;
+          options.useZopfli = zipalign.config.Zopfli;
+        }
+      }
+
+      // 6. Call signing service
+      window.electronAPI
+        .SignAPK(options)
+        .then((outputStdout) => {
+          stdout.value += outputStdout;
+          sign.value = false;
           ElMessage({
-            message: this.i18n.fileNotExists(this.input_apk),
+            message: i18n.signSuccess,
+            type: "success",
+            plain: true,
+          });
+        })
+        .catch((error) => {
+          stdout.value += error;
+          sign.value = false;
+          ElMessage({
+            message: i18n.signFailed,
             type: "error",
             plain: true,
           });
-          this.sign = false;
-          return;
-        }
-
-        // 3. Copy to temporary directory
-        window.electronAPI.CopyToTmp(this.input_apk).then((tmpPath) => {
-          const key = window.electronAPI.config.get("keys")[this.keyname];
-          const apksigner = window.electronAPI.config.get("apksigner");
-          const zipalign = window.electronAPI.config.get("zipalign");
-
-          // Validate apksigner path
-          if (!apksigner) {
-            ElMessage({
-              message: this.i18n.noApksignerLocation,
-              type: "error",
-              plain: true,
-            });
-            this.sign = false;
-            return;
-          }
-
-          // Validate output path if not overwriting
-          if (!this.output.rewrite && !this.output.path) {
-            ElMessage({
-              message: this.i18n.CheckDeficiencies,
-              type: "error",
-              plain: true,
-            });
-            this.sign = false;
-            return;
-          }
-
-          // 4. Build options object
-          const options = {
-            apkPath: tmpPath,
-            outputPath: this.output.rewrite ? this.input_apk : this.output.path,
-            overwrite: this.output.rewrite,
-            keystore: key.keystore,
-            keyAlias: key.keyalias,
-            keyPassword: key.keypasswd,
-            apksignerPath: apksigner,
-          };
-
-          // 5. Add advanced settings
-          if (this.advancedSetting) {
-            if (!this.api.auto.min) {
-              options.minSdkVersion = this.api.min;
-            }
-            if (!this.api.auto.max) {
-              options.maxSdkVersion = this.api.max;
-            }
-
-            if (!this.signplan.auto) {
-              options.v1SigningEnabled = this.signplan.plans.includes("V1");
-              options.v2SigningEnabled = this.signplan.plans.includes("V2");
-              options.v3SigningEnabled = this.signplan.plans.includes("V3");
-              options.v4SigningEnabled = this.signplan.plans.includes("V4");
-            }
-
-            if (this.zipalign.status) {
-              if (!zipalign) {
-                ElMessage({
-                  message: this.i18n.noZipalignLocation,
-                  type: "error",
-                  plain: true,
-                });
-                this.sign = false;
-                return;
-              }
-              options.useZipalign = true;
-              options.zipalignPath = zipalign;
-              options.pageSize = this.zipalign.config.P;
-              options.useZopfli = this.zipalign.config.Zopfli;
-            }
-          }
-
-          // 6. Call signing service
-          window.electronAPI
-            .SignAPK(options)
-            .then((stdout) => {
-              this.stdout += stdout;
-              this.sign = false;
-              ElMessage({
-                message: this.i18n.signSuccess,
-                type: "success",
-                plain: true,
-              });
-            })
-            .catch((error) => {
-              this.stdout += error;
-              this.sign = false;
-              ElMessage({
-                message: this.i18n.signFailed,
-                type: "error",
-                plain: true,
-              });
-            });
         });
-      });
-    },
-  },
-  async created() {
-    const i18n = new internationalization();
-    for (let i = 0; i < Object.keys(this.i18n).length; i++) {
-      const key = Object.keys(this.i18n)[i];
-      this.i18n[key] = i18n.geti18n(key);
-    }
-  },
-  mounted() {},
-};
+    });
+  });
+}
+
+const i18nService = new internationalization();
+for (let i = 0; i < Object.keys(i18n).length; i++) {
+  const key = Object.keys(i18n)[i];
+  i18n[key] = i18nService.geti18n(key);
+}
+
+onMounted(() => {});
 </script>

@@ -327,6 +327,14 @@
 
 <script setup>
 import {
+  ref,
+  reactive,
+  computed,
+  onMounted,
+  nextTick,
+  getCurrentInstance,
+} from "vue";
+import {
   Plus,
   Setting,
   Refresh,
@@ -339,330 +347,325 @@ import EditKey from "./components/EditKey.vue";
 import Sign from "./components/Sign.vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { internationalization } from "./utils/i18nServices/client.js";
-</script>
 
-<script>
-export default {
-  data() {
-    return {
-      opensetting: false,
-      openaddkey: false,
-      editkey: {
-        status: false,
-        keyname: "",
-      },
-      windows: {
-        isMaxmaximize: false,
-      },
-      darwin: {
-        isDarwin: false,
-      },
-      keyList: [],
-      keyLoading: true,
-      openSign: "",
-      sidebarWidth: 30,
-      isResizing: false,
-      advancedSetting: false,
-      i18n: {
-        noKeyTip: undefined,
-        confirm: undefined,
-        cancel: undefined,
-        DeleteSuccess: undefined,
-        DeleteKey: undefined,
-        DeleyeKeyTip: undefined,
-        editKey: undefined,
-      },
-    };
-  },
-  computed: {
-    actualSidebarWidth() {
-      const minWidth = 128;
-      const maxWidth = Math.min(window.innerWidth * 0.5, window.innerWidth);
-      const range = maxWidth - minWidth;
+const instance = getCurrentInstance();
 
-      if (range <= 0) {
-        return minWidth;
-      }
+const opensetting = ref(false);
+const openaddkey = ref(false);
+const editkey = reactive({
+  status: false,
+  keyname: "",
+});
+const windows = reactive({
+  isMaxmaximize: false,
+});
+const darwin = reactive({
+  isDarwin: false,
+});
+const keyList = ref([]);
+const keyLoading = ref(true);
+const openSign = ref("");
+const sidebarWidth = ref(30);
+const isResizing = ref(false);
+const advancedSetting = ref(false);
+const i18n = reactive({
+  noKeyTip: undefined,
+  confirm: undefined,
+  cancel: undefined,
+  DeleteSuccess: undefined,
+  DeleteKey: undefined,
+  DeleyeKeyTip: undefined,
+  editKey: undefined,
+});
 
-      const validatedPercent = Math.max(0, Math.min(100, this.sidebarWidth));
-      const calculatedWidth = minWidth + (validatedPercent / 100) * range;
+let startX = 0;
+let resizeRange = 0;
+let resizeMinWidth = 0;
+let startWidthPercent = 0;
 
-      return Math.max(minWidth, Math.min(maxWidth, calculatedWidth));
-    },
+const actualSidebarWidth = computed(() => {
+  const minWidth = 128;
+  const maxWidth = Math.min(window.innerWidth * 0.5, window.innerWidth);
+  const range = maxWidth - minWidth;
 
-    keyTextStyle() {
-      return {
-        textAlign: "left",
-        overflow: "hidden",
-        whiteSpace: "nowrap",
-        textOverflow: "ellipsis",
-        flex: "1",
-        minWidth: "0",
-      };
-    },
-  },
-  methods: {
-    checkAdvancedSetting() {
-      const advancedSetting = window.electronAPI.config.get("advancedSetting");
-      if (advancedSetting) {
-        this.advancedSetting = advancedSetting;
-      } else {
-        this.advancedSetting = false;
-      }
-    },
-    startResize(direction, event) {
-      this.isResizing = true;
-      this.startX = event.clientX;
+  if (range <= 0) {
+    return minWidth;
+  }
 
-      const minWidth = 128;
-      const maxWidth = Math.min(window.innerWidth * 0.5, window.innerWidth);
-      this.resizeRange = Math.max(0, maxWidth - minWidth);
-      this.resizeMinWidth = minWidth;
+  const validatedPercent = Math.max(0, Math.min(100, sidebarWidth.value));
+  const calculatedWidth = minWidth + (validatedPercent / 100) * range;
 
-      const currentActualWidth = this.actualSidebarWidth;
-      if (this.resizeRange > 0) {
-        this.startWidthPercent =
-          ((currentActualWidth - minWidth) / this.resizeRange) * 100;
-      } else {
-        this.startWidthPercent = 0;
-      }
+  return Math.max(minWidth, Math.min(maxWidth, calculatedWidth));
+});
 
-      document.addEventListener("mousemove", this.doResize);
-      document.addEventListener("mouseup", this.stopResize);
-      document.body.style.cursor = "col-resize";
-      document.body.style.userSelect = "none";
-    },
+const keyTextStyle = computed(() => {
+  return {
+    textAlign: "left",
+    overflow: "hidden",
+    whiteSpace: "nowrap",
+    textOverflow: "ellipsis",
+    flex: "1",
+    minWidth: "0",
+  };
+});
 
-    doResize(event) {
-      if (!this.isResizing) return;
+function checkAdvancedSetting() {
+  const savedAdvancedSetting =
+    window.electronAPI.config.get("advancedSetting");
+  if (savedAdvancedSetting) {
+    advancedSetting.value = savedAdvancedSetting;
+  } else {
+    advancedSetting.value = false;
+  }
+}
 
-      const deltaX = event.clientX - this.startX;
+function startResize(direction, event) {
+  isResizing.value = true;
+  startX = event.clientX;
 
-      const deltaPercent = (deltaX / this.resizeRange) * 100;
-      let newWidthPercent;
+  const minWidth = 128;
+  const maxWidth = Math.min(window.innerWidth * 0.5, window.innerWidth);
+  resizeRange = Math.max(0, maxWidth - minWidth);
+  resizeMinWidth = minWidth;
 
-      newWidthPercent = this.startWidthPercent + deltaPercent;
+  const currentActualWidth = actualSidebarWidth.value;
+  if (resizeRange > 0) {
+    startWidthPercent = ((currentActualWidth - minWidth) / resizeRange) * 100;
+  } else {
+    startWidthPercent = 0;
+  }
 
-      newWidthPercent = Math.max(0, Math.min(100, newWidthPercent));
+  document.addEventListener("mousemove", doResize);
+  document.addEventListener("mouseup", stopResize);
+  document.body.style.cursor = "col-resize";
+  document.body.style.userSelect = "none";
+}
 
-      const newActualWidth =
-        this.resizeMinWidth + (newWidthPercent / 100) * this.resizeRange;
+function doResize(event) {
+  if (!isResizing.value) return;
 
-      const currentMinWidth = 128;
-      const currentMaxWidth = Math.min(
-        window.innerWidth * 0.5,
-        window.innerWidth,
-      );
-      const currentRange = currentMaxWidth - currentMinWidth;
+  const deltaX = event.clientX - startX;
 
-      const clampedActualWidth = Math.max(
-        currentMinWidth,
-        Math.min(currentMaxWidth, newActualWidth),
-      );
+  const deltaPercent = (deltaX / resizeRange) * 100;
+  let newWidthPercent;
 
-      if (currentRange > 0) {
-        this.sidebarWidth =
-          ((clampedActualWidth - currentMinWidth) / currentRange) * 100;
-      } else {
-        this.sidebarWidth = 0;
-      }
+  newWidthPercent = startWidthPercent + deltaPercent;
 
-      this.$nextTick(() => {
-        this.updateKeyTextWidth();
-      });
-    },
+  newWidthPercent = Math.max(0, Math.min(100, newWidthPercent));
 
-    updateKeyTextWidth() {
-      this.$forceUpdate();
-    },
+  const newActualWidth =
+    resizeMinWidth + (newWidthPercent / 100) * resizeRange;
 
-    stopResize() {
-      this.isResizing = false;
+  const currentMinWidth = 128;
+  const currentMaxWidth = Math.min(window.innerWidth * 0.5, window.innerWidth);
+  const currentRange = currentMaxWidth - currentMinWidth;
 
-      document.removeEventListener("mousemove", this.doResize);
-      document.removeEventListener("mouseup", this.stopResize);
-      document.body.style.cursor = "";
-      document.body.style.userSelect = "";
+  const clampedActualWidth = Math.max(
+    currentMinWidth,
+    Math.min(currentMaxWidth, newActualWidth),
+  );
 
-      window.electronAPI.config.set("sidebarWidth", this.sidebarWidth);
-    },
+  if (currentRange > 0) {
+    sidebarWidth.value =
+      ((clampedActualWidth - currentMinWidth) / currentRange) * 100;
+  } else {
+    sidebarWidth.value = 0;
+  }
 
-    async RefreshKey() {
-      this.keyLoading = true;
-      document.querySelector(".refresh").classList.add("spinning");
-      setTimeout(() => {
-        document.querySelector(".refresh").classList.remove("spinning");
-      }, 1000);
-      this.keyList = [];
-      const keys = window.electronAPI.config.get("keys");
-      if (keys) {
-        this.keyList = Object.keys(keys);
-        if (!this.keyList.includes(this.openSign)) {
-          this.openSign = "";
-        }
-      } else {
-        this.openSign = "";
-      }
-      this.$nextTick(() => {
-        this.updateKeyTextWidth();
-      });
-      this.keyLoading = false;
-    },
-    RemoveKey(keyname) {
-      ElMessageBox.confirm(
-        this.i18n.DeleyeKeyTip(keyname),
-        this.i18n.DeleteKey,
-        {
-          confirmButtonText: this.i18n.confirm,
-          cancelButtonText: this.i18n.cancel,
-          type: "warning",
-        },
-      ).then(() => {
-        const keys = window.electronAPI.config.get("keys");
-        if (keys && keys[keyname]) {
-          delete keys[keyname];
-          window.electronAPI.config.set("keys", keys);
-        }
-        ElMessage({
-          message: this.i18n.DeleteSuccess,
-          type: "success",
-          plain: true,
-        });
-        this.RefreshKey();
-      });
-    },
-    WindowsClose() {
-      window.electronAPI.WindowsClose();
-    },
-    WindowsMinimize() {
-      window.electronAPI.WindowsMinimize();
-    },
-    WindowsMaximize() {
-      window.electronAPI.WindowsMaximize();
-    },
-    changeKey(keyname) {
-      this.openSign = keyname;
-      window.electronAPI.config.set("lastUseKey", keyname);
-    },
-  },
-  async created() {
-    const i18n = new internationalization();
-    for (let i = 0; i < Object.keys(this.i18n).length; i++) {
-      const key = Object.keys(this.i18n)[i];
-      this.i18n[key] = i18n.geti18n(key);
+  nextTick(() => {
+    updateKeyTextWidth();
+  });
+}
+
+function updateKeyTextWidth() {
+  instance?.proxy?.$forceUpdate();
+}
+
+function stopResize() {
+  isResizing.value = false;
+
+  document.removeEventListener("mousemove", doResize);
+  document.removeEventListener("mouseup", stopResize);
+  document.body.style.cursor = "";
+  document.body.style.userSelect = "";
+
+  window.electronAPI.config.set("sidebarWidth", sidebarWidth.value);
+}
+
+async function RefreshKey() {
+  keyLoading.value = true;
+  document.querySelector(".refresh").classList.add("spinning");
+  setTimeout(() => {
+    document.querySelector(".refresh").classList.remove("spinning");
+  }, 1000);
+  keyList.value = [];
+  const keys = window.electronAPI.config.get("keys");
+  if (keys) {
+    keyList.value = Object.keys(keys);
+    if (!keyList.value.includes(openSign.value)) {
+      openSign.value = "";
     }
-    window.electronAPI.SystemPlatform().then(async (result) => {
-      if (result == "darwin") {
-        this.darwin.isDarwin = true;
-        setInterval(async () => {
-          const isFullScreen = await window.electronAPI.WindowsIsFullScreen();
-          if (isFullScreen) {
-            document.querySelector(".toolbar").style.marginLeft = "0px";
-          } else {
-            document.querySelector(".toolbar").style.marginLeft = "72px";
-          }
-        }, 100);
-      } else {
-        document.querySelector(".toolbar").style.marginLeft = "0px";
-        setInterval(async () => {
-          this.windows.isMaxmaximize =
-            await window.electronAPI.WindowsIsMaximized();
-        }, 100);
-      }
+  } else {
+    openSign.value = "";
+  }
+  nextTick(() => {
+    updateKeyTextWidth();
+  });
+  keyLoading.value = false;
+}
+
+function RemoveKey(keyname) {
+  ElMessageBox.confirm(i18n.DeleyeKeyTip(keyname), i18n.DeleteKey, {
+    confirmButtonText: i18n.confirm,
+    cancelButtonText: i18n.cancel,
+    type: "warning",
+  }).then(() => {
+    const keys = window.electronAPI.config.get("keys");
+    if (keys && keys[keyname]) {
+      delete keys[keyname];
+      window.electronAPI.config.set("keys", keys);
+    }
+    ElMessage({
+      message: i18n.DeleteSuccess,
+      type: "success",
+      plain: true,
     });
-  },
-  mounted() {
-    const savedWidth = window.electronAPI.config.get("sidebarWidth");
-    const defaultSidebarWidth = 30;
+    RefreshKey();
+  });
+}
 
-    if (savedWidth !== null && savedWidth !== undefined) {
-      if (savedWidth < 0 || savedWidth > 100 || isNaN(savedWidth)) {
-        console.warn(
-          `Sidebar width ${savedWidth} is out of range (0-100), restoring default value ${defaultSidebarWidth}`,
-        );
-        this.sidebarWidth = defaultSidebarWidth;
-        window.electronAPI.config.set("sidebarWidth", defaultSidebarWidth);
-      } else {
-        this.sidebarWidth = savedWidth;
-      }
-    } else {
-      this.sidebarWidth = defaultSidebarWidth;
-      window.electronAPI.config.set("sidebarWidth", defaultSidebarWidth);
-    }
+function WindowsClose() {
+  window.electronAPI.WindowsClose();
+}
 
-    if (!window.electronAPI.AppCheckAppStore()) {
-      const checkUpdate = window.electronAPI.config.get("checkUpdate");
-      if (checkUpdate == null) {
-        window.electronAPI.config.set("checkUpdate", true);
-        window.electronAPI.AppCheckUpdate(false);
-      } else if (checkUpdate) {
-        window.electronAPI.AppCheckUpdate(false);
-      }
-    }
+function WindowsMinimize() {
+  window.electronAPI.WindowsMinimize();
+}
 
+function WindowsMaximize() {
+  window.electronAPI.WindowsMaximize();
+}
+
+function changeKey(keyname) {
+  openSign.value = keyname;
+  window.electronAPI.config.set("lastUseKey", keyname);
+}
+
+const i18nService = new internationalization();
+for (let i = 0; i < Object.keys(i18n).length; i++) {
+  const key = Object.keys(i18n)[i];
+  i18n[key] = i18nService.geti18n(key);
+}
+window.electronAPI.SystemPlatform().then(async (result) => {
+  if (result == "darwin") {
+    darwin.isDarwin = true;
     setInterval(async () => {
-      if (window.matchMedia("(prefers-color-scheme: dark)").matches) {
-        document.querySelector("html").classList.add("dark");
-        if (this.darwin.isDarwin) {
-          document.body.style.backgroundColor = "transparent";
-          const selectors = await document.querySelectorAll(".keybutton");
-          for (let i = 0; i < selectors.length; i++) {
-            selectors[i].style.backgroundColor = "rgba(0, 0, 0, 0.3)";
-            selectors[i].style.color = "#E5EAF3";
-            if (selectors[i].textContent === this.openSign) {
-              selectors[i].style.backgroundColor = "rgba(209, 136, 3, 1.0)";
-              selectors[i].style.color = "#ffffff";
-            }
-          }
-        } else {
-          const selectors = await document.querySelectorAll(".keybutton");
-          for (let i = 0; i < selectors.length; i++) {
-            selectors[i].style.backgroundColor = "rgba(0, 0, 0, 1.0)";
-            selectors[i].style.color = "#E5EAF3";
-            if (selectors[i].textContent === this.openSign) {
-              selectors[i].style.backgroundColor = "rgba(209, 136, 3, 1.0)";
-              selectors[i].style.color = "#ffffff";
-            }
-          }
-        }
+      const isFullScreen = await window.electronAPI.WindowsIsFullScreen();
+      if (isFullScreen) {
+        document.querySelector(".toolbar").style.marginLeft = "0px";
       } else {
-        document.querySelector("html").classList.remove("dark");
-        if (this.darwin.isDarwin) {
-          document.body.style.backgroundColor = "transparent";
-          const selectors = await document.querySelectorAll(".keybutton");
-          for (let i = 0; i < selectors.length; i++) {
-            selectors[i].style.backgroundColor = "rgba(255, 255, 255, 0.3)";
-            selectors[i].style.color = "#303133";
-            if (selectors[i].textContent === this.openSign) {
-              selectors[i].style.backgroundColor = "rgba(251, 164, 20, 1.0)";
-              selectors[i].style.color = "#ffffff";
-            }
-          }
-        } else {
-          const selectors = await document.querySelectorAll(".keybutton");
-          for (let i = 0; i < selectors.length; i++) {
-            selectors[i].style.backgroundColor = "rgba(255, 255, 255, 1.0)";
-            selectors[i].style.color = "#303133";
-            if (selectors[i].textContent === this.openSign) {
-              selectors[i].style.backgroundColor = "rgba(251, 164, 20, 1.0)";
-              selectors[i].style.color = "#ffffff";
-            }
-          }
-        }
+        document.querySelector(".toolbar").style.marginLeft = "72px";
       }
     }, 100);
-    this.RefreshKey().then(() => {
-      const lastUseKey = window.electronAPI.config.get("lastUseKey");
-      if (lastUseKey && this.keyList.includes(lastUseKey)) {
-        this.openSign = lastUseKey;
+  } else {
+    document.querySelector(".toolbar").style.marginLeft = "0px";
+    setInterval(async () => {
+      windows.isMaxmaximize = await window.electronAPI.WindowsIsMaximized();
+    }, 100);
+  }
+});
+
+onMounted(() => {
+  const savedWidth = window.electronAPI.config.get("sidebarWidth");
+  const defaultSidebarWidth = 30;
+
+  if (savedWidth !== null && savedWidth !== undefined) {
+    if (savedWidth < 0 || savedWidth > 100 || isNaN(savedWidth)) {
+      console.warn(
+        `Sidebar width ${savedWidth} is out of range (0-100), restoring default value ${defaultSidebarWidth}`,
+      );
+      sidebarWidth.value = defaultSidebarWidth;
+      window.electronAPI.config.set("sidebarWidth", defaultSidebarWidth);
+    } else {
+      sidebarWidth.value = savedWidth;
+    }
+  } else {
+    sidebarWidth.value = defaultSidebarWidth;
+    window.electronAPI.config.set("sidebarWidth", defaultSidebarWidth);
+  }
+
+  if (!window.electronAPI.AppCheckAppStore()) {
+    const checkUpdate = window.electronAPI.config.get("checkUpdate");
+    if (checkUpdate == null) {
+      window.electronAPI.config.set("checkUpdate", true);
+      window.electronAPI.AppCheckUpdate(false);
+    } else if (checkUpdate) {
+      window.electronAPI.AppCheckUpdate(false);
+    }
+  }
+
+  setInterval(async () => {
+    if (window.matchMedia("(prefers-color-scheme: dark)").matches) {
+      document.querySelector("html").classList.add("dark");
+      if (darwin.isDarwin) {
+        document.body.style.backgroundColor = "transparent";
+        const selectors = await document.querySelectorAll(".keybutton");
+        for (let i = 0; i < selectors.length; i++) {
+          selectors[i].style.backgroundColor = "rgba(0, 0, 0, 0.3)";
+          selectors[i].style.color = "#E5EAF3";
+          if (selectors[i].textContent === openSign.value) {
+            selectors[i].style.backgroundColor = "rgba(209, 136, 3, 1.0)";
+            selectors[i].style.color = "#ffffff";
+          }
+        }
       } else {
-        this.openSign = "";
+        const selectors = await document.querySelectorAll(".keybutton");
+        for (let i = 0; i < selectors.length; i++) {
+          selectors[i].style.backgroundColor = "rgba(0, 0, 0, 1.0)";
+          selectors[i].style.color = "#E5EAF3";
+          if (selectors[i].textContent === openSign.value) {
+            selectors[i].style.backgroundColor = "rgba(209, 136, 3, 1.0)";
+            selectors[i].style.color = "#ffffff";
+          }
+        }
       }
-      this.$nextTick(() => {
-        this.updateKeyTextWidth();
-      });
+    } else {
+      document.querySelector("html").classList.remove("dark");
+      if (darwin.isDarwin) {
+        document.body.style.backgroundColor = "transparent";
+        const selectors = await document.querySelectorAll(".keybutton");
+        for (let i = 0; i < selectors.length; i++) {
+          selectors[i].style.backgroundColor = "rgba(255, 255, 255, 0.3)";
+          selectors[i].style.color = "#303133";
+          if (selectors[i].textContent === openSign.value) {
+            selectors[i].style.backgroundColor = "rgba(251, 164, 20, 1.0)";
+            selectors[i].style.color = "#ffffff";
+          }
+        }
+      } else {
+        const selectors = await document.querySelectorAll(".keybutton");
+        for (let i = 0; i < selectors.length; i++) {
+          selectors[i].style.backgroundColor = "rgba(255, 255, 255, 1.0)";
+          selectors[i].style.color = "#303133";
+          if (selectors[i].textContent === openSign.value) {
+            selectors[i].style.backgroundColor = "rgba(251, 164, 20, 1.0)";
+            selectors[i].style.color = "#ffffff";
+          }
+        }
+      }
+    }
+  }, 100);
+  RefreshKey().then(() => {
+    const lastUseKey = window.electronAPI.config.get("lastUseKey");
+    if (lastUseKey && keyList.value.includes(lastUseKey)) {
+      openSign.value = lastUseKey;
+    } else {
+      openSign.value = "";
+    }
+    nextTick(() => {
+      updateKeyTextWidth();
     });
-    this.checkAdvancedSetting();
-  },
-};
+  });
+  checkAdvancedSetting();
+});
 </script>

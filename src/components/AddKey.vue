@@ -241,274 +241,266 @@
 </style>
 
 <script setup>
+import { ref, reactive, onMounted } from "vue";
 import { FolderOpened } from "@element-plus/icons-vue";
 import { ElMessage } from "element-plus";
 import { internationalization } from "../utils/i18nServices/client.js";
-</script>
 
-<script>
-export default {
-  data() {
-    return {
-      name: "",
-      keystore: "",
-      keyalias: "",
-      keypasswd: "",
-      i18n: {
-        AddKey: undefined,
-        AddKeyTips: undefined,
-        name: undefined,
-        jksLocation: undefined,
-        keyAlias: undefined,
-        keyPasswd: undefined,
-        save: undefined,
-        saveSuccess: undefined,
-        keyStore: undefined,
-        AllFiles: undefined,
-        CheckDeficiencies: undefined,
-        HadSameKeyName: undefined,
-        createKey: undefined,
-        saveKeyTo: undefined,
-        keyPasswdAgain: undefined,
-        aliasPasswd: undefined,
-        aliasPasswdAgain: undefined,
-        expireDay: undefined,
-        name: undefined,
-        org: undefined,
-        orgUnit: undefined,
-        locality: undefined,
-        state: undefined,
-        country: undefined,
-        create: undefined,
-        NoSamePasswd: undefined,
-        keytoolNotFound: undefined,
-        keyalg: undefined,
-        keysize: undefined,
-        sigalg: undefined,
-        fileNotExists: undefined,
-        atLeast6Chars: undefined,
-      },
-      create: {
-        open: false,
-        saveLocation: "",
-        keyalias: "",
-        keypasswd: "",
-        keypasswd2: "",
-        aliaspasswd: "",
-        aliaspasswd2: "",
-        advancedSetting: false,
-        year: 100,
-        advanceOptions: {
-          name: "",
-          org: "",
-          orgUnit: "",
-          locality: "",
-          state: "",
-          country: "",
-          keyalg: "RSA",
-          keysize: 2048,
-          sigalg: "SHA256withRSA",
-        },
-      },
-    };
+const name = ref("");
+const keystore = ref("");
+const keyalias = ref("");
+const keypasswd = ref("");
+const i18n = reactive({
+  AddKey: undefined,
+  AddKeyTips: undefined,
+  name: undefined,
+  jksLocation: undefined,
+  keyAlias: undefined,
+  keyPasswd: undefined,
+  save: undefined,
+  saveSuccess: undefined,
+  keyStore: undefined,
+  AllFiles: undefined,
+  CheckDeficiencies: undefined,
+  HadSameKeyName: undefined,
+  createKey: undefined,
+  saveKeyTo: undefined,
+  keyPasswdAgain: undefined,
+  aliasPasswd: undefined,
+  aliasPasswdAgain: undefined,
+  expireDay: undefined,
+  name: undefined,
+  org: undefined,
+  orgUnit: undefined,
+  locality: undefined,
+  state: undefined,
+  country: undefined,
+  create: undefined,
+  NoSamePasswd: undefined,
+  keytoolNotFound: undefined,
+  keyalg: undefined,
+  keysize: undefined,
+  sigalg: undefined,
+  fileNotExists: undefined,
+  atLeast6Chars: undefined,
+});
+const create = reactive({
+  open: false,
+  saveLocation: "",
+  keyalias: "",
+  keypasswd: "",
+  keypasswd2: "",
+  aliaspasswd: "",
+  aliaspasswd2: "",
+  advancedSetting: false,
+  year: 100,
+  advanceOptions: {
+    name: "",
+    org: "",
+    orgUnit: "",
+    locality: "",
+    state: "",
+    country: "",
+    keyalg: "RSA",
+    keysize: 2048,
+    sigalg: "SHA256withRSA",
   },
-  methods: {
-    open_keystore() {
-      window.electronAPI
-        .openFile([
-          {
-            name: this.i18n.keyStore,
-            extensions: ["jks", "keystore"],
-          },
-          {
-            name: this.i18n.AllFiles,
-            extensions: ["*"],
-          },
-        ])
-        .then((result) => {
-          this.keystore = result;
-        });
-    },
-    save_keystone() {
-      window.electronAPI
-        .saveFile([
-          {
-            name: this.i18n.keyStore,
-            extensions: ["jks", "keystore"],
-          },
-          {
-            name: this.i18n.AllFiles,
-            extensions: ["*"],
-          },
-        ])
-        .then((result) => {
-          this.create.saveLocation = result;
-        });
-    },
-    save() {
-      if (!this.name || !this.keystore || !this.keyalias || !this.keypasswd) {
+});
+
+function open_keystore() {
+  window.electronAPI
+    .openFile([
+      {
+        name: i18n.keyStore,
+        extensions: ["jks", "keystore"],
+      },
+      {
+        name: i18n.AllFiles,
+        extensions: ["*"],
+      },
+    ])
+    .then((result) => {
+      keystore.value = result;
+    });
+}
+
+function save_keystone() {
+  window.electronAPI
+    .saveFile([
+      {
+        name: i18n.keyStore,
+        extensions: ["jks", "keystore"],
+      },
+      {
+        name: i18n.AllFiles,
+        extensions: ["*"],
+      },
+    ])
+    .then((result) => {
+      create.saveLocation = result;
+    });
+}
+
+function save() {
+  if (!name.value || !keystore.value || !keyalias.value || !keypasswd.value) {
+    ElMessage({
+      message: i18n.CheckDeficiencies,
+      type: "error",
+      plain: true,
+    });
+  } else {
+    if (keypasswd.value.length < 6) {
+      ElMessage({
+        message: i18n.atLeast6Chars,
+        type: "error",
+        plain: true,
+      });
+      return;
+    }
+    window.electronAPI.checkFileExists(keystore.value).then((exists) => {
+      if (!exists) {
         ElMessage({
-          message: this.i18n.CheckDeficiencies,
+          message: i18n.fileNotExists(keystore.value),
           type: "error",
           plain: true,
         });
+        return;
+      }
+      let keyList;
+      const keys = window.electronAPI.config.get("keys");
+      if (keys) {
+        keyList = keys;
       } else {
-        if (this.keypasswd.length < 6) {
-          ElMessage({
-            message: this.i18n.atLeast6Chars,
-            type: "error",
-            plain: true,
-          });
-          return;
-        }
-        window.electronAPI.checkFileExists(this.keystore).then((exists) => {
-          if (!exists) {
-            ElMessage({
-              message: this.i18n.fileNotExists(this.keystore),
-              type: "error",
-              plain: true,
-            });
-            return;
-          }
-          let keyList;
-          const keys = window.electronAPI.config.get("keys");
-          if (keys) {
-            keyList = keys;
-          } else {
-            keyList = {};
-          }
+        keyList = {};
+      }
 
-          if (Object.keys(keyList).includes(this.name)) {
-            ElMessage({
-              message: this.i18n.HadSameKeyName,
-              type: "error",
-              plain: true,
-            });
-            return;
-          } else {
-            keyList[this.name] = {
-              type: 1,
-              keystore: this.keystore,
-              keyalias: this.keyalias,
-              keypasswd: this.keypasswd,
-            };
-            window.electronAPI.config.set("keys", keyList);
-            ElMessage({
-              message: this.i18n.saveSuccess,
-              type: "success",
-              plain: true,
-            });
-          }
+      if (Object.keys(keyList).includes(name.value)) {
+        ElMessage({
+          message: i18n.HadSameKeyName,
+          type: "error",
+          plain: true,
+        });
+        return;
+      } else {
+        keyList[name.value] = {
+          type: 1,
+          keystore: keystore.value,
+          keyalias: keyalias.value,
+          keypasswd: keypasswd.value,
+        };
+        window.electronAPI.config.set("keys", keyList);
+        ElMessage({
+          message: i18n.saveSuccess,
+          type: "success",
+          plain: true,
         });
       }
-    },
-    createKey() {
-      if (
-        !this.create.keyalias ||
-        !this.create.keypasswd ||
-        !this.create.keypasswd2 ||
-        !this.create.aliaspasswd ||
-        !this.create.aliaspasswd2
-      ) {
-        ElMessage({
-          message: this.i18n.CheckDeficiencies,
-          type: "error",
-          plain: true,
-        });
-      } else {
-        if (this.create.keypasswd != this.create.keypasswd2) {
-          ElMessage({
-            message: this.i18n.NoSamePasswd,
-            type: "error",
-            plain: true,
-          });
-          return;
-        }
-        if (this.create.aliaspasswd != this.create.aliaspasswd2) {
-          ElMessage({
-            message: this.i18n.NoSamePasswd,
-            type: "error",
-            plain: true,
-          });
-          return;
-        }
-        if (
-          this.create.keypasswd.length < 6 ||
-          this.create.aliaspasswd.length < 6
-        ) {
-          ElMessage({
-            message: this.i18n.atLeast6Chars,
-            type: "error",
-            plain: true,
-          });
-          return;
-        } else {
-          window.electronAPI.CheckJavaPath().then((result) => {
-            if (result) {
-              window.electronAPI
-                .CreateKey(
-                  this.create.saveLocation,
-                  this.create.keypasswd,
-                  this.create.keyalias,
-                  this.create.aliaspasswd,
-                  Number(this.create.year * 365),
-                  this.create.advanceOptions.name,
-                  this.create.advanceOptions.org,
-                  this.create.advanceOptions.orgUnit,
-                  this.create.advanceOptions.locality,
-                  this.create.advanceOptions.state,
-                  this.create.advanceOptions.country,
-                  this.create.advanceOptions.keyalg,
-                  this.create.advanceOptions.keysize,
-                  this.create.advanceOptions.sigalg,
-                )
-                .then((res) => {
-                  if (res === true) {
-                    ElMessage({
-                      message: this.i18n.saveSuccess,
-                      type: "success",
-                      plain: true,
-                    });
-                    this.create.open = false;
-                  } else {
-                    ElMessage({
-                      message: res,
-                      type: "error",
-                      plain: true,
-                    });
-                  }
-                })
-                .catch((err) => {
-                  ElMessage({
-                    message: err,
-                    type: "error",
-                    plain: true,
-                  });
+    });
+  }
+}
+
+function createKey() {
+  if (
+    !create.keyalias ||
+    !create.keypasswd ||
+    !create.keypasswd2 ||
+    !create.aliaspasswd ||
+    !create.aliaspasswd2
+  ) {
+    ElMessage({
+      message: i18n.CheckDeficiencies,
+      type: "error",
+      plain: true,
+    });
+  } else {
+    if (create.keypasswd != create.keypasswd2) {
+      ElMessage({
+        message: i18n.NoSamePasswd,
+        type: "error",
+        plain: true,
+      });
+      return;
+    }
+    if (create.aliaspasswd != create.aliaspasswd2) {
+      ElMessage({
+        message: i18n.NoSamePasswd,
+        type: "error",
+        plain: true,
+      });
+      return;
+    }
+    if (create.keypasswd.length < 6 || create.aliaspasswd.length < 6) {
+      ElMessage({
+        message: i18n.atLeast6Chars,
+        type: "error",
+        plain: true,
+      });
+      return;
+    } else {
+      window.electronAPI.CheckJavaPath().then((result) => {
+        if (result) {
+          window.electronAPI
+            .CreateKey(
+              create.saveLocation,
+              create.keypasswd,
+              create.keyalias,
+              create.aliaspasswd,
+              Number(create.year * 365),
+              create.advanceOptions.name,
+              create.advanceOptions.org,
+              create.advanceOptions.orgUnit,
+              create.advanceOptions.locality,
+              create.advanceOptions.state,
+              create.advanceOptions.country,
+              create.advanceOptions.keyalg,
+              create.advanceOptions.keysize,
+              create.advanceOptions.sigalg,
+            )
+            .then((res) => {
+              if (res === true) {
+                ElMessage({
+                  message: i18n.saveSuccess,
+                  type: "success",
+                  plain: true,
                 });
-            } else {
+                create.open = false;
+              } else {
+                ElMessage({
+                  message: res,
+                  type: "error",
+                  plain: true,
+                });
+              }
+            })
+            .catch((err) => {
               ElMessage({
-                message: this.i18n.keytoolNotFound,
+                message: err,
                 type: "error",
                 plain: true,
               });
-            }
+            });
+        } else {
+          ElMessage({
+            message: i18n.keytoolNotFound,
+            type: "error",
+            plain: true,
           });
         }
-      }
-    },
-  },
-  async created() {
-    const i18n = new internationalization();
-    for (let i = 0; i < Object.keys(this.i18n).length; i++) {
-      const key = Object.keys(this.i18n)[i];
-      this.i18n[key] = i18n.geti18n(key);
+      });
     }
-  },
-  mounted() {
-    const advancedSetting = window.electronAPI.config.get("advancedSetting");
-    if (advancedSetting) {
-      this.create.advancedSetting = advancedSetting;
-    }
-  },
-};
+  }
+}
+
+const i18nService = new internationalization();
+for (let i = 0; i < Object.keys(i18n).length; i++) {
+  const key = Object.keys(i18n)[i];
+  i18n[key] = i18nService.geti18n(key);
+}
+
+onMounted(() => {
+  const advancedSetting = window.electronAPI.config.get("advancedSetting");
+  if (advancedSetting) {
+    create.advancedSetting = advancedSetting;
+  }
+});
 </script>

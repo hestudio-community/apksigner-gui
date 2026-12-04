@@ -288,505 +288,503 @@
 </style>
 
 <script setup>
+import { ref, reactive, onMounted } from "vue";
 import { FolderOpened, Back } from "@element-plus/icons-vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { internationalization } from "../utils/i18nServices/client.js";
 import { supportLangList } from "../utils/i18nServices/config.js";
-</script>
 
-<script>
-export default {
-  emits: ["advancedSetting"],
-  data() {
-    return {
-      apksigner: "",
-      zipalign: "",
-      advancedSetting: false,
-      cleaningTmpDir: false,
-      openAdvancedSettings: false,
-      lang: {
-        chooseLang: "",
-        langlist: [],
-      },
-      font: {
-        list: [],
-        selected: "__SYSTEM_DEFAULT__",
-        loading: false,
-        loaded: false,
-        systemDefaultValue: "__SYSTEM_DEFAULT__",
-      },
-      defaultFontStack:
-        'system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Microsoft JhengHei", "Noto Sans CJK SC", "Noto Sans CJK TC", Tahoma, Geneva, Verdana, sans-serif',
-      i18n: {
-        Setting: undefined,
-        apksignerLocation: undefined,
-        zipalignLocation: undefined,
-        save: undefined,
-        saveSuccess: undefined,
-        advancedSettings: undefined,
-        signAdvancedOptions: undefined,
-        cacheCleanup: undefined,
-        clean: undefined,
-        CheckDeficiencies: undefined,
-        advancedOptions: undefined,
-        openAdvancedOptions: undefined,
-        confirm: undefined,
-        cancel: undefined,
-        cacheCleanSuccess: undefined,
-        cacheCleanFailed: undefined,
-        advancedSettingWarning: undefined,
-        chooseLanguage: undefined,
-        chooseFont: undefined,
-        systemFontDefault: undefined,
-        isChangeLanguageTo: undefined,
-        back: undefined,
-        openAutoCheckUpdate: undefined,
-        fileNotExists: undefined,
-        backupConfig: undefined,
-        restoreConfig: undefined,
-        backup: undefined,
-        restore: undefined,
-        backupSuccess: undefined,
-        restoreSuccess: undefined,
-        restoreError: undefined,
-        backupError: undefined,
-      },
-      AutoCheckUpdate: false,
-      CheckAppStore: false,
-      isDevMode: false,
-    };
-  },
-  methods: {
-    cleanupFontName(name) {
-      if (!name || typeof name !== "string") {
-        return "";
-      }
-      const withoutExtension = name
-        .replace(/\.(ttf|otf|ttc|otc|dfont|woff2?|pcf)$/i, "")
-        .replace(/\s*\(.*?\)\s*/g, " ")
-        .trim();
-      if (!withoutExtension) {
-        return "";
-      }
-      return withoutExtension.replace(/\s+/g, " ").trim();
-    },
-    formatFontLabel(name) {
-      const cleaned = this.cleanupFontName(name);
-      if (!cleaned) {
-        return typeof name === "string" ? name.trim() : "";
-      }
-      const replaced = cleaned
-        .replace(/[_-]+/g, " ")
-        .replace(/([a-z])([A-Z])/g, "$1 $2")
-        .replace(/([A-Z]+)([A-Z][a-z])/g, "$1 $2")
-        .replace(/\s+/g, " ")
-        .trim();
-      if (!replaced) {
-        return cleaned;
-      }
-      return replaced
-        .split(" ")
-        .map((word) => {
-          if (/^[A-Za-z]+$/.test(word)) {
-            if (/^[A-Z]+$/.test(word)) {
-              return word;
-            }
-            return word[0].toUpperCase() + word.slice(1).toLowerCase();
-          }
+const emit = defineEmits(["advancedSetting"]);
+
+const apksigner = ref("");
+const zipalign = ref("");
+const advancedSetting = ref(false);
+const cleaningTmpDir = ref(false);
+const openAdvancedSettings = ref(false);
+const lang = reactive({
+  chooseLang: "",
+  langlist: [],
+});
+const font = reactive({
+  list: [],
+  selected: "__SYSTEM_DEFAULT__",
+  loading: false,
+  loaded: false,
+  systemDefaultValue: "__SYSTEM_DEFAULT__",
+});
+const defaultFontStack = ref(
+  'system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Microsoft JhengHei", "Noto Sans CJK SC", "Noto Sans CJK TC", Tahoma, Geneva, Verdana, sans-serif',
+);
+const i18n = reactive({
+  Setting: undefined,
+  apksignerLocation: undefined,
+  zipalignLocation: undefined,
+  save: undefined,
+  saveSuccess: undefined,
+  advancedSettings: undefined,
+  signAdvancedOptions: undefined,
+  cacheCleanup: undefined,
+  clean: undefined,
+  CheckDeficiencies: undefined,
+  advancedOptions: undefined,
+  openAdvancedOptions: undefined,
+  confirm: undefined,
+  cancel: undefined,
+  cacheCleanSuccess: undefined,
+  cacheCleanFailed: undefined,
+  advancedSettingWarning: undefined,
+  chooseLanguage: undefined,
+  chooseFont: undefined,
+  systemFontDefault: undefined,
+  isChangeLanguageTo: undefined,
+  back: undefined,
+  openAutoCheckUpdate: undefined,
+  fileNotExists: undefined,
+  backupConfig: undefined,
+  restoreConfig: undefined,
+  backup: undefined,
+  restore: undefined,
+  backupSuccess: undefined,
+  restoreSuccess: undefined,
+  restoreError: undefined,
+  backupError: undefined,
+});
+const AutoCheckUpdate = ref(false);
+const CheckAppStore = ref(false);
+const isDevMode = ref(false);
+
+function cleanupFontName(name) {
+  if (!name || typeof name !== "string") {
+    return "";
+  }
+  const withoutExtension = name
+    .replace(/\.(ttf|otf|ttc|otc|dfont|woff2?|pcf)$/i, "")
+    .replace(/\s*\(.*?\)\s*/g, " ")
+    .trim();
+  if (!withoutExtension) {
+    return "";
+  }
+  return withoutExtension.replace(/\s+/g, " ").trim();
+}
+
+function formatFontLabel(name) {
+  const cleaned = cleanupFontName(name);
+  if (!cleaned) {
+    return typeof name === "string" ? name.trim() : "";
+  }
+  const replaced = cleaned
+    .replace(/[_-]+/g, " ")
+    .replace(/([a-z])([A-Z])/g, "$1 $2")
+    .replace(/([A-Z]+)([A-Z][a-z])/g, "$1 $2")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (!replaced) {
+    return cleaned;
+  }
+  return replaced
+    .split(" ")
+    .map((word) => {
+      if (/^[A-Za-z]+$/.test(word)) {
+        if (/^[A-Z]+$/.test(word)) {
           return word;
-        })
-        .join(" ");
-    },
-    normalizeFontKey(name) {
-      const cleaned = this.cleanupFontName(name);
-      if (!cleaned) {
-        return "";
+        }
+        return word[0].toUpperCase() + word.slice(1).toLowerCase();
       }
-      return cleaned.toLowerCase().replace(/[\s_-]+/g, "");
-    },
-    handleFontDropdown(visible) {
-      if (visible && !this.font.loaded) {
-        this.loadFonts();
-      }
-    },
-    async loadFonts() {
-      if (this.font.loading || this.font.loaded) {
-        return;
-      }
-      this.font.loading = true;
-      try {
-        const fonts = await window.electronAPI.getSystemFonts();
-        if (Array.isArray(fonts)) {
-          const dedupe = new Map();
-          for (const entry of fonts) {
-            if (entry && typeof entry === "object" && entry.value) {
-              const value =
-                typeof entry.value === "string" ? entry.value.trim() : "";
-              if (!value) {
-                continue;
-              }
-              const labelCandidate =
-                entry.label && typeof entry.label === "string"
-                  ? entry.label.trim()
-                  : "";
-              const label =
-                labelCandidate || this.formatFontLabel(value) || value;
-              const key = this.normalizeFontKey(value);
-              if (!key) {
-                continue;
-              }
-              const existing = dedupe.get(key);
-              if (existing) {
-                if (
-                  existing.label === existing.value &&
-                  label &&
-                  label !== existing.label
-                ) {
-                  dedupe.set(key, { value, label });
-                }
-                continue;
-              }
-              dedupe.set(key, { value, label });
-            } else if (typeof entry === "string") {
-              const value = entry.trim();
-              if (!value) {
-                continue;
-              }
-              const key = this.normalizeFontKey(value);
-              if (!key) {
-                continue;
-              }
-              const label = this.formatFontLabel(value) || value;
-              const existing = dedupe.get(key);
-              if (existing) {
-                if (
-                  existing.label === existing.value &&
-                  label !== existing.label
-                ) {
-                  dedupe.set(key, { value, label });
-                }
-                continue;
-              }
+      return word;
+    })
+    .join(" ");
+}
+
+function normalizeFontKey(name) {
+  const cleaned = cleanupFontName(name);
+  if (!cleaned) {
+    return "";
+  }
+  return cleaned.toLowerCase().replace(/[\s_-]+/g, "");
+}
+
+function handleFontDropdown(visible) {
+  if (visible && !font.loaded) {
+    loadFonts();
+  }
+}
+
+async function loadFonts() {
+  if (font.loading || font.loaded) {
+    return;
+  }
+  font.loading = true;
+  try {
+    const fonts = await window.electronAPI.getSystemFonts();
+    if (Array.isArray(fonts)) {
+      const dedupe = new Map();
+      for (const entry of fonts) {
+        if (entry && typeof entry === "object" && entry.value) {
+          const value =
+            typeof entry.value === "string" ? entry.value.trim() : "";
+          if (!value) {
+            continue;
+          }
+          const labelCandidate =
+            entry.label && typeof entry.label === "string"
+              ? entry.label.trim()
+              : "";
+          const label = labelCandidate || formatFontLabel(value) || value;
+          const key = normalizeFontKey(value);
+          if (!key) {
+            continue;
+          }
+          const existing = dedupe.get(key);
+          if (existing) {
+            if (
+              existing.label === existing.value &&
+              label &&
+              label !== existing.label
+            ) {
               dedupe.set(key, { value, label });
             }
+            continue;
           }
-          const items = Array.from(dedupe.values());
-          items.sort((a, b) =>
-            a.label.localeCompare(b.label, undefined, { sensitivity: "base" }),
+          dedupe.set(key, { value, label });
+        } else if (typeof entry === "string") {
+          const value = entry.trim();
+          if (!value) {
+            continue;
+          }
+          const key = normalizeFontKey(value);
+          if (!key) {
+            continue;
+          }
+          const label = formatFontLabel(value) || value;
+          const existing = dedupe.get(key);
+          if (existing) {
+            if (
+              existing.label === existing.value &&
+              label !== existing.label
+            ) {
+              dedupe.set(key, { value, label });
+            }
+            continue;
+          }
+          dedupe.set(key, { value, label });
+        }
+      }
+      const items = Array.from(dedupe.values());
+      items.sort((a, b) =>
+        a.label.localeCompare(b.label, undefined, { sensitivity: "base" }),
+      );
+      let selectionChanged = false;
+      if (font.selected && font.selected !== font.systemDefaultValue) {
+        const selectedValue = font.selected.trim();
+        if (selectedValue) {
+          const valueMap = new Map(
+            items.map((item) => [normalizeFontKey(item.value), item.value]),
           );
-          let selectionChanged = false;
-          if (
-            this.font.selected &&
-            this.font.selected !== this.font.systemDefaultValue
-          ) {
-            const selectedValue = this.font.selected.trim();
-            if (selectedValue) {
-              const valueMap = new Map(
-                items.map((item) => [
-                  this.normalizeFontKey(item.value),
-                  item.value,
-                ]),
-              );
-              const matched = valueMap.get(
-                this.normalizeFontKey(selectedValue),
-              );
-              if (matched) {
-                if (matched !== this.font.selected) {
-                  this.font.selected = matched;
-                  selectionChanged = true;
-                }
-              } else {
-                items.unshift({
-                  value: selectedValue,
-                  label: this.formatFontLabel(selectedValue) || selectedValue,
-                });
-              }
+          const matched = valueMap.get(normalizeFontKey(selectedValue));
+          if (matched) {
+            if (matched !== font.selected) {
+              font.selected = matched;
+              selectionChanged = true;
             }
-          }
-          this.font.list = items;
-          this.font.loaded = true;
-          if (selectionChanged) {
-            this.updateFontStack();
-            window.electronAPI.config.set("fontFamily", this.font.selected);
+          } else {
+            items.unshift({
+              value: selectedValue,
+              label: formatFontLabel(selectedValue) || selectedValue,
+            });
           }
         }
-      } catch (error) {
-        console.error(error);
-      } finally {
-        this.font.loading = false;
       }
-    },
-    changeFont() {
-      this.updateFontStack();
-      if (this.font.selected === this.font.systemDefaultValue) {
-        window.electronAPI.config.del("fontFamily");
-      } else {
-        window.electronAPI.config.set("fontFamily", this.font.selected);
+      font.list = items;
+      font.loaded = true;
+      if (selectionChanged) {
+        updateFontStack();
+        window.electronAPI.config.set("fontFamily", font.selected);
       }
-    },
-    updateFontStack() {
-      const stack = this.createFontStack(this.font.selected);
-      document.documentElement.style.setProperty("--app-font-stack", stack);
-      document.documentElement.style.setProperty("--el-font-family", stack);
-      document.documentElement.style.setProperty("--app-font-preview", stack);
-    },
-    createFontStack(fontName) {
-      if (!fontName || fontName === this.font.systemDefaultValue) {
-        return this.defaultFontStack;
-      }
-      return `${this.wrapFontName(fontName)}, ${this.defaultFontStack}`;
-    },
-    wrapFontName(name) {
-      if (!name) {
-        return "";
-      }
-      const trimmed = name.trim();
-      if (!trimmed) {
-        return "";
-      }
-      if (
-        (trimmed.startsWith('"') && trimmed.endsWith('"')) ||
-        (trimmed.startsWith("'") && trimmed.endsWith("'"))
-      ) {
-        return trimmed;
-      }
-      const escaped = trimmed.replace(/\\/g, "\\\\").replace(/"/g, '\\"');
-      if (/\s/.test(escaped) || escaped.includes("'")) {
-        return `"${escaped}"`;
-      }
-      return escaped;
-    },
-    open_devtools() {
-      window.electronAPI.openDevtools();
-    },
-    open_about() {
-      window.electronAPI.AppAbout();
-    },
-    open_apksigner() {
-      window.electronAPI
-        .openFile([
-          {
-            name: "apksigner",
-            extensions: ["*"],
-          },
-        ])
-        .then((result) => {
-          this.apksigner = result;
-        });
-    },
-    open_zipalign() {
-      window.electronAPI
-        .openFile([
-          {
-            name: "zipalign",
-            extensions: ["*"],
-          },
-        ])
-        .then((result) => {
-          this.zipalign = result;
-        });
-    },
-    save_filepath() {
-      if (!this.apksigner || !this.zipalign) {
+    }
+  } catch (error) {
+    console.error(error);
+  } finally {
+    font.loading = false;
+  }
+}
+
+function changeFont() {
+  updateFontStack();
+  if (font.selected === font.systemDefaultValue) {
+    window.electronAPI.config.del("fontFamily");
+  } else {
+    window.electronAPI.config.set("fontFamily", font.selected);
+  }
+}
+
+function updateFontStack() {
+  const stack = createFontStack(font.selected);
+  document.documentElement.style.setProperty("--app-font-stack", stack);
+  document.documentElement.style.setProperty("--el-font-family", stack);
+  document.documentElement.style.setProperty("--app-font-preview", stack);
+}
+
+function createFontStack(fontName) {
+  if (!fontName || fontName === font.systemDefaultValue) {
+    return defaultFontStack.value;
+  }
+  return `${wrapFontName(fontName)}, ${defaultFontStack.value}`;
+}
+
+function wrapFontName(name) {
+  if (!name) {
+    return "";
+  }
+  const trimmed = name.trim();
+  if (!trimmed) {
+    return "";
+  }
+  if (
+    (trimmed.startsWith('"') && trimmed.endsWith('"')) ||
+    (trimmed.startsWith("'") && trimmed.endsWith("'"))
+  ) {
+    return trimmed;
+  }
+  const escaped = trimmed.replace(/\\/g, "\\\\").replace(/"/g, '\\"');
+  if (/\s/.test(escaped) || escaped.includes("'")) {
+    return `"${escaped}"`;
+  }
+  return escaped;
+}
+
+function open_devtools() {
+  window.electronAPI.openDevtools();
+}
+
+function open_about() {
+  window.electronAPI.AppAbout();
+}
+
+function open_apksigner() {
+  window.electronAPI
+    .openFile([
+      {
+        name: "apksigner",
+        extensions: ["*"],
+      },
+    ])
+    .then((result) => {
+      apksigner.value = result;
+    });
+}
+
+function open_zipalign() {
+  window.electronAPI
+    .openFile([
+      {
+        name: "zipalign",
+        extensions: ["*"],
+      },
+    ])
+    .then((result) => {
+      zipalign.value = result;
+    });
+}
+
+function save_filepath() {
+  if (!apksigner.value || !zipalign.value) {
+    ElMessage({
+      message: i18n.CheckDeficiencies,
+      type: "error",
+      plain: true,
+    });
+    return;
+  } else {
+    window.electronAPI.checkFileExists(apksigner.value).then((exists) => {
+      if (!exists) {
         ElMessage({
-          message: this.i18n.CheckDeficiencies,
+          message: i18n.fileNotExists(apksigner.value),
           type: "error",
           plain: true,
         });
         return;
-      } else {
-        window.electronAPI.checkFileExists(this.apksigner).then((exists) => {
-          if (!exists) {
-            ElMessage({
-              message: this.i18n.fileNotExists(this.apksigner),
-              type: "error",
-              plain: true,
-            });
-            return;
-          }
-          window.electronAPI.config.set("apksigner", this.apksigner);
-          window.electronAPI.checkFileExists(this.zipalign).then((exists) => {
-            if (!exists) {
-              ElMessage({
-                message: this.i18n.fileNotExists(this.zipalign),
-                type: "error",
-                plain: true,
-              });
-              return;
-            }
-            window.electronAPI.config.set("zipalign", this.zipalign);
-            ElMessage({
-              message: this.i18n.saveSuccess,
-              type: "success",
-              plain: true,
-            });
-          });
-        });
       }
-    },
-    open_advancedSetting() {
-      this.openAdvancedSettings = true;
-    },
-    close_advancedSetting() {
-      this.openAdvancedSettings = false;
-    },
-    openSignAdvancedSetting() {
-      if (this.advancedSetting) {
-        this.advancedSetting = false;
-        ElMessageBox.confirm(
-          this.i18n.advancedSettingWarning,
-          this.i18n.advancedOptions,
-          {
-            confirmButtonText: this.i18n.openAdvancedOptions,
-            cancelButtonText: this.i18n.cancel,
-            confirmButtonClass: "el-button--danger",
-            type: "danger",
-          },
-        ).then(() => {
-          this.advancedSetting = true;
-          window.electronAPI.config.set("advancedSetting", true);
-          this.$emit("advancedSetting");
-        });
-      } else {
-        window.electronAPI.config.set("advancedSetting", false);
-        this.$emit("advancedSetting");
-      }
-    },
-    clearTmpDir() {
-      this.cleaningTmpDir = true;
-      window.electronAPI.ClearTmpDir().then((result) => {
-        if (typeof result == "boolean" && result) {
+      window.electronAPI.config.set("apksigner", apksigner.value);
+      window.electronAPI.checkFileExists(zipalign.value).then((exists) => {
+        if (!exists) {
           ElMessage({
-            message: this.i18n.cacheCleanSuccess,
-            type: "success",
-            plain: true,
-          });
-        } else {
-          ElMessage({
-            message: this.i18n.cacheCleanFailed,
+            message: i18n.fileNotExists(zipalign.value),
             type: "error",
             plain: true,
           });
-          console.error(result);
+          return;
         }
-        this.cleaningTmpDir = false;
+        window.electronAPI.config.set("zipalign", zipalign.value);
+        ElMessage({
+          message: i18n.saveSuccess,
+          type: "success",
+          plain: true,
+        });
       });
-    },
-    changelanguage() {
-      const lang = window.electronAPI.config.get("lang");
-      if (this.lang.chooseLang != lang) {
-        let display = null;
-        for (
-          let index = 0;
-          index < Object.values(supportLangList).length;
-          index++
-        ) {
-          const element = Object.values(supportLangList)[index];
-          if (element.lang == this.lang.chooseLang) {
-            display = element.display;
-          }
-        }
-        ElMessageBox.confirm(
-          this.i18n.isChangeLanguageTo(display),
-          this.i18n.chooseLanguage,
-          {
-            confirmButtonText: this.i18n.confirm,
-            cancelButtonText: this.i18n.cancel,
-            type: "warning",
-          },
-        )
-          .then(() => {
-            window.electronAPI.config.set("lang", this.lang.chooseLang);
-            window.electronAPI.reloadLang();
-            window.location.reload();
-          })
-          .catch(() => {
-            this.lang.chooseLang = window.electronAPI.config.get("lang");
-          });
-      }
-    },
-    ChangeAutoCheckUpdate() {
-      if (this.AutoCheckUpdate) {
-        window.electronAPI.config.set("checkUpdate", true);
-      } else {
-        window.electronAPI.config.set("checkUpdate", false);
-      }
-    },
-    async backupConfig() {
-      try {
-        const success = await window.electronAPI.backupConfig();
-        if (success) {
-          ElMessage({
-            message: this.i18n.backupSuccess,
-            type: "success",
-            plain: true,
-          });
-        } else {
-          ElMessage({
-            message: this.i18n.backupError,
-            type: "error",
-            plain: true,
-          });
-        }
-      } catch (error) {
-        ElMessage({
-          message: this.i18n.backupError,
-          type: "error",
-          plain: true,
-        });
-      }
-    },
-    async restoreConfig() {
-      try {
-        const success = await window.electronAPI.restoreConfig();
-        if (success) {
-          ElMessage({
-            message: this.i18n.restoreSuccess,
-            type: "success",
-            plain: true,
-          });
-        } else {
-          ElMessage({
-            message: this.i18n.restoreError,
-            type: "error",
-            plain: true,
-          });
-        }
-      } catch (error) {
-        ElMessage({
-          message: this.i18n.restoreError,
-          type: "error",
-          plain: true,
-        });
-      }
-    },
-  },
-  async created() {
-    const i18n = new internationalization();
-    for (let i = 0; i < Object.keys(this.i18n).length; i++) {
-      const key = Object.keys(this.i18n)[i];
-      this.i18n[key] = i18n.geti18n(key);
-    }
-  },
-  mounted() {
-    this.apksigner = window.electronAPI.config.get("apksigner");
-    this.zipalign = window.electronAPI.config.get("zipalign");
-    this.advancedSetting = window.electronAPI.config.get("advancedSetting");
-    this.lang.chooseLang = window.electronAPI.config.get("lang");
-    this.lang.langlist = Object.values(supportLangList);
-    this.CheckAppStore = window.electronAPI.AppCheckAppStore();
-    if (!this.CheckAppStore) {
-      this.AutoCheckUpdate = window.electronAPI.config.get("checkUpdate");
-    }
-    const savedFont = window.electronAPI.config.get("fontFamily");
-    if (savedFont && typeof savedFont === "string" && savedFont.trim()) {
-      this.font.selected = savedFont;
+    });
+  }
+}
+
+function open_advancedSetting() {
+  openAdvancedSettings.value = true;
+}
+
+function close_advancedSetting() {
+  openAdvancedSettings.value = false;
+}
+
+function openSignAdvancedSetting() {
+  if (advancedSetting.value) {
+    advancedSetting.value = false;
+    ElMessageBox.confirm(i18n.advancedSettingWarning, i18n.advancedOptions, {
+      confirmButtonText: i18n.openAdvancedOptions,
+      cancelButtonText: i18n.cancel,
+      confirmButtonClass: "el-button--danger",
+      type: "danger",
+    }).then(() => {
+      advancedSetting.value = true;
+      window.electronAPI.config.set("advancedSetting", true);
+      emit("advancedSetting");
+    });
+  } else {
+    window.electronAPI.config.set("advancedSetting", false);
+    emit("advancedSetting");
+  }
+}
+
+function clearTmpDir() {
+  cleaningTmpDir.value = true;
+  window.electronAPI.ClearTmpDir().then((result) => {
+    if (typeof result == "boolean" && result) {
+      ElMessage({
+        message: i18n.cacheCleanSuccess,
+        type: "success",
+        plain: true,
+      });
     } else {
-      this.font.selected = this.font.systemDefaultValue;
+      ElMessage({
+        message: i18n.cacheCleanFailed,
+        type: "error",
+        plain: true,
+      });
+      console.error(result);
     }
-    this.updateFontStack();
-    this.loadFonts();
-    window.electronAPI.isDevMode().then((data) => (this.isDevMode = data));
-  },
-};
+    cleaningTmpDir.value = false;
+  });
+}
+
+function changelanguage() {
+  const currentLang = window.electronAPI.config.get("lang");
+  if (lang.chooseLang != currentLang) {
+    let display = null;
+    for (
+      let index = 0;
+      index < Object.values(supportLangList).length;
+      index++
+    ) {
+      const element = Object.values(supportLangList)[index];
+      if (element.lang == lang.chooseLang) {
+        display = element.display;
+      }
+    }
+    ElMessageBox.confirm(i18n.isChangeLanguageTo(display), i18n.chooseLanguage, {
+      confirmButtonText: i18n.confirm,
+      cancelButtonText: i18n.cancel,
+      type: "warning",
+    })
+      .then(() => {
+        window.electronAPI.config.set("lang", lang.chooseLang);
+        window.electronAPI.reloadLang();
+        window.location.reload();
+      })
+      .catch(() => {
+        lang.chooseLang = window.electronAPI.config.get("lang");
+      });
+  }
+}
+
+function ChangeAutoCheckUpdate() {
+  if (AutoCheckUpdate.value) {
+    window.electronAPI.config.set("checkUpdate", true);
+  } else {
+    window.electronAPI.config.set("checkUpdate", false);
+  }
+}
+
+async function backupConfig() {
+  try {
+    const success = await window.electronAPI.backupConfig();
+    if (success) {
+      ElMessage({
+        message: i18n.backupSuccess,
+        type: "success",
+        plain: true,
+      });
+    } else {
+      ElMessage({
+        message: i18n.backupError,
+        type: "error",
+        plain: true,
+      });
+    }
+  } catch (error) {
+    ElMessage({
+      message: i18n.backupError,
+      type: "error",
+      plain: true,
+    });
+  }
+}
+
+async function restoreConfig() {
+  try {
+    const success = await window.electronAPI.restoreConfig();
+    if (success) {
+      ElMessage({
+        message: i18n.restoreSuccess,
+        type: "success",
+        plain: true,
+      });
+    } else {
+      ElMessage({
+        message: i18n.restoreError,
+        type: "error",
+        plain: true,
+      });
+    }
+  } catch (error) {
+    ElMessage({
+      message: i18n.restoreError,
+      type: "error",
+      plain: true,
+    });
+  }
+}
+
+const i18nService = new internationalization();
+for (let i = 0; i < Object.keys(i18n).length; i++) {
+  const key = Object.keys(i18n)[i];
+  i18n[key] = i18nService.geti18n(key);
+}
+
+onMounted(() => {
+  apksigner.value = window.electronAPI.config.get("apksigner");
+  zipalign.value = window.electronAPI.config.get("zipalign");
+  advancedSetting.value = window.electronAPI.config.get("advancedSetting");
+  lang.chooseLang = window.electronAPI.config.get("lang");
+  lang.langlist = Object.values(supportLangList);
+  CheckAppStore.value = window.electronAPI.AppCheckAppStore();
+  if (!CheckAppStore.value) {
+    AutoCheckUpdate.value = window.electronAPI.config.get("checkUpdate");
+  }
+  const savedFont = window.electronAPI.config.get("fontFamily");
+  if (savedFont && typeof savedFont === "string" && savedFont.trim()) {
+    font.selected = savedFont;
+  } else {
+    font.selected = font.systemDefaultValue;
+  }
+  updateFontStack();
+  loadFonts();
+  window.electronAPI.isDevMode().then((data) => (isDevMode.value = data));
+});
 </script>

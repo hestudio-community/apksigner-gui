@@ -51,118 +51,112 @@
 </style>
 
 <script setup>
+import { ref, reactive, onMounted } from "vue";
 import { FolderOpened } from "@element-plus/icons-vue";
 import { ElMessage } from "element-plus";
 import { internationalization } from "../utils/i18nServices/client.js";
-</script>
 
-<script>
-export default {
-  data() {
-    return {
-      name: "",
-      keystore: "",
-      keyalias: "",
-      keypasswd: "",
-      i18n: {
-        editKey: undefined,
-        AddKeyTips: undefined,
-        name: undefined,
-        jksLocation: undefined,
-        keyAlias: undefined,
-        keyPasswd: undefined,
-        save: undefined,
-        saveSuccess: undefined,
-        keyStore: undefined,
-        AllFiles: undefined,
-        CheckDeficiencies: undefined,
-        HadSameKeyName: undefined,
-        fileNotExists: undefined,
-        atLeast6Chars: undefined,
+const props = defineProps({
+  keyname: {
+    type: String,
+    required: true,
+  },
+});
+
+const name = ref("");
+const keystore = ref("");
+const keyalias = ref("");
+const keypasswd = ref("");
+const i18n = reactive({
+  editKey: undefined,
+  AddKeyTips: undefined,
+  name: undefined,
+  jksLocation: undefined,
+  keyAlias: undefined,
+  keyPasswd: undefined,
+  save: undefined,
+  saveSuccess: undefined,
+  keyStore: undefined,
+  AllFiles: undefined,
+  CheckDeficiencies: undefined,
+  HadSameKeyName: undefined,
+  fileNotExists: undefined,
+  atLeast6Chars: undefined,
+});
+
+function open_keystore() {
+  window.electronAPI
+    .openFile([
+      {
+        name: i18n.keyStore,
+        extensions: ["jks", "keystore"],
       },
-    };
-  },
-  props: {
-    keyname: {
-      type: String,
-      required: true,
-    },
-  },
-  methods: {
-    open_keystore() {
-      window.electronAPI
-        .openFile([
-          {
-            name: this.i18n.keyStore,
-            extensions: ["jks", "keystore"],
-          },
-          {
-            name: this.i18n.AllFiles,
-            extensions: ["*"],
-          },
-        ])
-        .then((result) => {
-          this.keystore = result;
-        });
-    },
-    save() {
-      if (!this.name || !this.keystore || !this.keyalias || !this.keypasswd) {
+      {
+        name: i18n.AllFiles,
+        extensions: ["*"],
+      },
+    ])
+    .then((result) => {
+      keystore.value = result;
+    });
+}
+
+function save() {
+  if (!name.value || !keystore.value || !keyalias.value || !keypasswd.value) {
+    ElMessage({
+      message: i18n.HadSameKeyName,
+      type: "error",
+      plain: true,
+    });
+  } else {
+    if (keypasswd.value.length < 6) {
+      ElMessage({
+        message: i18n.atLeast6Chars,
+        type: "error",
+        plain: true,
+      });
+      return;
+    }
+    window.electronAPI.checkFileExists(keystore.value).then((exists) => {
+      if (!exists) {
         ElMessage({
-          message: this.i18n.HadSameKeyName,
+          message: i18n.fileNotExists(keystore.value),
           type: "error",
           plain: true,
         });
-      } else {
-        if (this.keypasswd.length < 6) {
-          ElMessage({
-            message: this.i18n.atLeast6Chars,
-            type: "error",
-            plain: true,
-          });
-          return;
-        }
-        window.electronAPI.checkFileExists(this.keystore).then((exists) => {
-          if (!exists) {
-            ElMessage({
-              message: this.i18n.fileNotExists(this.keystore),
-              type: "error",
-              plain: true,
-            });
-            return;
-          }
-          const keyList = window.electronAPI.config.get("keys");
-          if (this.name != this.keyname) {
-            delete keyList[this.keyname];
-          }
-          keyList[this.name] = {
-            type: 1,
-            keystore: this.keystore,
-            keyalias: this.keyalias,
-            keypasswd: this.keypasswd,
-          };
-          window.electronAPI.config.set("keys", keyList);
-          ElMessage({
-            message: this.i18n.saveSuccess,
-            type: "success",
-            plain: true,
-          });
-        });
+        return;
       }
-    },
-  },
-  async created() {
-    const i18n = new internationalization();
-    for (let i = 0; i < Object.keys(this.i18n).length; i++) {
-      const key = Object.keys(this.i18n)[i];
-      this.i18n[key] = i18n.geti18n(key);
-    }
-  },
-  mounted() {
-    const keyInfo = window.electronAPI.config.get("keys")[this.keyname];
-    this.name = this.keyname;
-    this.keystore = keyInfo.keystore;
-    this.keyalias = keyInfo.keyalias;
-    this.keypasswd = keyInfo.keypasswd;
-  },
-};
+      const keyList = window.electronAPI.config.get("keys");
+      if (name.value != props.keyname) {
+        delete keyList[props.keyname];
+      }
+      keyList[name.value] = {
+        type: 1,
+        keystore: keystore.value,
+        keyalias: keyalias.value,
+        keypasswd: keypasswd.value,
+      };
+      window.electronAPI.config.set("keys", keyList);
+      ElMessage({
+        message: i18n.saveSuccess,
+        type: "success",
+        plain: true,
+      });
+    });
+  }
+}
+
+const i18nService = new internationalization();
+for (let i = 0; i < Object.keys(i18n).length; i++) {
+  const key = Object.keys(i18n)[i];
+  i18n[key] = i18nService.geti18n(key);
+}
+
+onMounted(() => {
+  const keyInfo = window.electronAPI.config.get("keys")[props.keyname];
+  name.value = props.keyname;
+  keystore.value = keyInfo.keystore;
+  keyalias.value = keyInfo.keyalias;
+  keypasswd.value = keyInfo.keypasswd;
+});
 </script>
