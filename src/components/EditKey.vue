@@ -54,7 +54,8 @@
 import { ref, reactive, onMounted } from "vue";
 import { FolderOpened } from "@element-plus/icons-vue";
 import { ElMessage } from "element-plus";
-import { internationalization } from "../utils/i18nServices/client.js";
+import { i18nStore } from "@/stores/i18n.js";
+const i18n = i18nStore();
 
 const props = defineProps({
   keyname: {
@@ -67,22 +68,6 @@ const name = ref("");
 const keystore = ref("");
 const keyalias = ref("");
 const keypasswd = ref("");
-const i18n = reactive({
-  editKey: undefined,
-  AddKeyTips: undefined,
-  name: undefined,
-  jksLocation: undefined,
-  keyAlias: undefined,
-  keyPasswd: undefined,
-  save: undefined,
-  saveSuccess: undefined,
-  keyStore: undefined,
-  AllFiles: undefined,
-  CheckDeficiencies: undefined,
-  HadSameKeyName: undefined,
-  fileNotExists: undefined,
-  atLeast6Chars: undefined,
-});
 
 function open_keystore() {
   window.electronAPI
@@ -144,12 +129,6 @@ function save() {
       });
     });
   }
-}
-
-const i18nService = new internationalization();
-for (let i = 0; i < Object.keys(i18n).length; i++) {
-  const key = Object.keys(i18n)[i];
-  i18n[key] = i18nService.geti18n(key);
 }
 
 onMounted(() => {

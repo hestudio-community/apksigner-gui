@@ -227,7 +227,8 @@
 import { ref, reactive, onMounted } from "vue";
 import { FolderOpened, QuestionFilled } from "@element-plus/icons-vue";
 import { ElMessage } from "element-plus";
-import { internationalization } from "../utils/i18nServices/client.js";
+import { i18nStore } from "@/stores/i18n.js";
+const i18n = i18nStore();
 
 const props = defineProps({
   keyname: {
@@ -283,33 +284,6 @@ const output = reactive({
 });
 const sign = ref(false);
 const stdout = ref("");
-const i18n = reactive({
-  apkLocation: undefined,
-  minAndroidApi: undefined,
-  autoDecideMinSDK: undefined,
-  minSDKTooltip: undefined,
-  autoDecideMaxSDK: undefined,
-  maxSDKTooltip: undefined,
-  signingScheme: undefined,
-  signingSchemeTooltip: undefined,
-  autoDecideScheme: undefined,
-  selectScheme: undefined,
-  zipalignTitle: undefined,
-  zipalignTooltip: undefined,
-  useZipalign: undefined,
-  pageSize: undefined,
-  useZopfliRecompress: undefined,
-  exportApkTo: undefined,
-  overwriteOriginal: undefined,
-  showLog: undefined,
-  sign: undefined,
-  CheckDeficiencies: undefined,
-  signSuccess: undefined,
-  signFailed: undefined,
-  noApksignerLocation: undefined,
-  noZipalignLocation: undefined,
-  fileNotExists: undefined,
-});
 
 function open_input_apk() {
   window.electronAPI
@@ -459,12 +433,6 @@ function signButton() {
         });
     });
   });
-}
-
-const i18nService = new internationalization();
-for (let i = 0; i < Object.keys(i18n).length; i++) {
-  const key = Object.keys(i18n)[i];
-  i18n[key] = i18nService.geti18n(key);
 }
 
 onMounted(() => {});

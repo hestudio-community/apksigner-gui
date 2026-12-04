@@ -291,8 +291,9 @@
 import { ref, reactive, onMounted } from "vue";
 import { FolderOpened, Back } from "@element-plus/icons-vue";
 import { ElMessage, ElMessageBox } from "element-plus";
-import { internationalization } from "../utils/i18nServices/client.js";
-import { supportLangList } from "../utils/i18nServices/config.js";
+import { supportLangList } from "@/utils/i18nServices/config.js";
+import { i18nStore } from "@/stores/i18n.js";
+const i18n = i18nStore();
 
 const emit = defineEmits(["advancedSetting"]);
 
@@ -315,40 +316,7 @@ const font = reactive({
 const defaultFontStack = ref(
   'system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Microsoft JhengHei", "Noto Sans CJK SC", "Noto Sans CJK TC", Tahoma, Geneva, Verdana, sans-serif',
 );
-const i18n = reactive({
-  Setting: undefined,
-  apksignerLocation: undefined,
-  zipalignLocation: undefined,
-  save: undefined,
-  saveSuccess: undefined,
-  advancedSettings: undefined,
-  signAdvancedOptions: undefined,
-  cacheCleanup: undefined,
-  clean: undefined,
-  CheckDeficiencies: undefined,
-  advancedOptions: undefined,
-  openAdvancedOptions: undefined,
-  confirm: undefined,
-  cancel: undefined,
-  cacheCleanSuccess: undefined,
-  cacheCleanFailed: undefined,
-  advancedSettingWarning: undefined,
-  chooseLanguage: undefined,
-  chooseFont: undefined,
-  systemFontDefault: undefined,
-  isChangeLanguageTo: undefined,
-  back: undefined,
-  openAutoCheckUpdate: undefined,
-  fileNotExists: undefined,
-  backupConfig: undefined,
-  restoreConfig: undefined,
-  backup: undefined,
-  restore: undefined,
-  backupSuccess: undefined,
-  restoreSuccess: undefined,
-  restoreError: undefined,
-  backupError: undefined,
-});
+
 const AutoCheckUpdate = ref(false);
 const CheckAppStore = ref(false);
 const isDevMode = ref(false);
@@ -458,10 +426,7 @@ async function loadFonts() {
           const label = formatFontLabel(value) || value;
           const existing = dedupe.get(key);
           if (existing) {
-            if (
-              existing.label === existing.value &&
-              label !== existing.label
-            ) {
+            if (existing.label === existing.value && label !== existing.label) {
               dedupe.set(key, { value, label });
             }
             continue;
@@ -687,11 +652,15 @@ function changelanguage() {
         display = element.display;
       }
     }
-    ElMessageBox.confirm(i18n.isChangeLanguageTo(display), i18n.chooseLanguage, {
-      confirmButtonText: i18n.confirm,
-      cancelButtonText: i18n.cancel,
-      type: "warning",
-    })
+    ElMessageBox.confirm(
+      i18n.isChangeLanguageTo(display),
+      i18n.chooseLanguage,
+      {
+        confirmButtonText: i18n.confirm,
+        cancelButtonText: i18n.cancel,
+        type: "warning",
+      },
+    )
       .then(() => {
         window.electronAPI.config.set("lang", lang.chooseLang);
         window.electronAPI.reloadLang();
@@ -759,12 +728,6 @@ async function restoreConfig() {
       plain: true,
     });
   }
-}
-
-const i18nService = new internationalization();
-for (let i = 0; i < Object.keys(i18n).length; i++) {
-  const key = Object.keys(i18n)[i];
-  i18n[key] = i18nService.geti18n(key);
 }
 
 onMounted(() => {

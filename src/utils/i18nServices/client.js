@@ -46,4 +46,12 @@ export class internationalization {
   geti18n(source) {
     return this.userLang[source];
   }
+
+  /**
+   * Transparent userLang Library
+   * @returns {Array} Transparent userLang Library
+   */
+  geti18nLibrary() {
+    return this.userLang;
+  }
 }

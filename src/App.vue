@@ -346,7 +346,8 @@ import AddKey from "./components/AddKey.vue";
 import EditKey from "./components/EditKey.vue";
 import Sign from "./components/Sign.vue";
 import { ElMessage, ElMessageBox } from "element-plus";
-import { internationalization } from "./utils/i18nServices/client.js";
+import { i18nStore } from "@/stores/i18n.js";
+const i18n = i18nStore();
 
 const instance = getCurrentInstance();
 
@@ -368,15 +369,6 @@ const openSign = ref("");
 const sidebarWidth = ref(30);
 const isResizing = ref(false);
 const advancedSetting = ref(false);
-const i18n = reactive({
-  noKeyTip: undefined,
-  confirm: undefined,
-  cancel: undefined,
-  DeleteSuccess: undefined,
-  DeleteKey: undefined,
-  DeleyeKeyTip: undefined,
-  editKey: undefined,
-});
 
 let startX = 0;
 let resizeRange = 0;
@@ -410,8 +402,7 @@ const keyTextStyle = computed(() => {
 });
 
 function checkAdvancedSetting() {
-  const savedAdvancedSetting =
-    window.electronAPI.config.get("advancedSetting");
+  const savedAdvancedSetting = window.electronAPI.config.get("advancedSetting");
   if (savedAdvancedSetting) {
     advancedSetting.value = savedAdvancedSetting;
   } else {
@@ -453,8 +444,7 @@ function doResize(event) {
 
   newWidthPercent = Math.max(0, Math.min(100, newWidthPercent));
 
-  const newActualWidth =
-    resizeMinWidth + (newWidthPercent / 100) * resizeRange;
+  const newActualWidth = resizeMinWidth + (newWidthPercent / 100) * resizeRange;
 
   const currentMinWidth = 128;
   const currentMaxWidth = Math.min(window.innerWidth * 0.5, window.innerWidth);
@@ -551,11 +541,6 @@ function changeKey(keyname) {
   window.electronAPI.config.set("lastUseKey", keyname);
 }
 
-const i18nService = new internationalization();
-for (let i = 0; i < Object.keys(i18n).length; i++) {
-  const key = Object.keys(i18n)[i];
-  i18n[key] = i18nService.geti18n(key);
-}
 window.electronAPI.SystemPlatform().then(async (result) => {
   if (result == "darwin") {
     darwin.isDarwin = true;

@@ -1,6 +1,7 @@
 import { defineConfig } from "vite";
 import vue from "@vitejs/plugin-vue";
 import JavaScriptObfuscator from "javascript-obfuscator";
+import path from "node:path";
 
 function createObfuscationPlugin() {
   return {
@@ -48,6 +49,11 @@ export default defineConfig(({ mode }) => {
         scss: {
           quietDeps: true,
         },
+      },
+    },
+    resolve: {
+      alias: {
+        "@": path.resolve(__dirname, "./src"),
       },
     },
   };

@@ -1,5 +1,6 @@
 import { defineConfig } from "vite";
 import JavaScriptObfuscator from "javascript-obfuscator";
+import path from "node:path";
 
 function createObfuscationPlugin() {
   return {
@@ -43,5 +44,10 @@ export default defineConfig(({ mode }) => {
       sourcemap: isProd ? false : true,
     },
     plugins: isProd ? [createObfuscationPlugin()] : [],
+    resolve: {
+      alias: {
+        "@": path.resolve(__dirname, "./src"),
+      },
+    },
   };
 });
