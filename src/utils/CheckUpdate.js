@@ -112,7 +112,7 @@ export function CheckUpdate(forceShow) {
           if (forceShow) {
             warn(undefined, i18n.geti18n("checkUpdateFailed"));
           }
-          return
+          return;
         }
         if (!forceShow) {
           if (!/^\d+(\.\d+)*$/.test(app.getVersion()) | !app.isPackaged) {
