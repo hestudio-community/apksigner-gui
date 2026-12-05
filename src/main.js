@@ -11,19 +11,20 @@ import {
 import path from "node:path";
 import started from "electron-squirrel-startup";
 import { spawn } from "node:child_process";
-import { CheckJavaPath, CreateKey } from "./utils/CreateKey";
-import { SignAPK } from "./utils/sign";
-import { Config, Storage, importConfigHandler } from "./utils/storage";
 import fs from "node:fs";
-import { warn, error } from "./utils/alert";
-import { internationalization } from "./utils/i18nServices/server";
 import fixPath from "fix-path";
-import { getSystemFonts } from "./utils/systemFonts";
 import { Command } from "commander";
-import { _log } from "./utils/log";
-import { CheckUpdate } from "./utils/CheckUpdate";
-import init from "./utils/init";
-import { CheckAppStore } from "./utils/CheckAppStore";
+
+import init from "@/utils/init";
+import { _log } from "@/utils/log";
+import { CheckJavaPath, CreateKey } from "@/utils/CreateKey";
+import { SignAPK } from "@/utils/sign";
+import { Config, Storage, importConfigHandler } from "@/utils/storage";
+import { warn, error } from "@/utils/alert";
+import { internationalization } from "@/utils/i18nServices/server";
+import { getSystemFonts } from "@/utils/systemFonts";
+import { CheckAppStore } from "@/utils/CheckAppStore";
+import { CheckUpdate } from "@/utils/CheckUpdate";
 
 init();
 const logger = new _log("main");
