@@ -2,9 +2,9 @@ export default {
   noKeyTip: "未選擇密鑰！",
   confirm: "確定",
   cancel: "取消",
-  DeleteSuccess: "删除成功",
+  DeleteSuccess: "刪除成功",
   DeleteKey: "刪除密鑰",
-  DeleyeKeyTip: (keyname) => {
+  DeleteKeyTip: (keyname) => {
     return `確定要刪除密鑰 "${keyname}" 嗎？`;
   },
   AddKey: "添加密鑰",
@@ -57,8 +57,6 @@ export default {
   showLog: "顯示日誌",
   sign: "簽名",
   chooseLanguage: "選擇語言",
-  chooseFont: "選擇字體",
-  systemFontDefault: "系統預設",
   isChangeLanguageTo: (lang) => {
     return `是否將語言切換為 ${lang} ？`;
   },
@@ -116,4 +114,6 @@ export default {
   checkUpdate: "檢查更新",
   aboutApp: "關於 APKSignerGUI",
   reportIssue: "報告問題",
+  chooseFont: "選擇字體",
+  systemFontDefault: "系統預設字體",
 };

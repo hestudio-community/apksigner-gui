@@ -346,8 +346,9 @@ import AddKey from "./components/AddKey.vue";
 import EditKey from "./components/EditKey.vue";
 import Sign from "./components/Sign.vue";
 import { ElMessage, ElMessageBox } from "element-plus";
-import { i18nStore } from "@/stores/i18n.js";
-const i18n = i18nStore();
+import { internationalization } from "@/utils/i18nServices/client.js";
+
+const i18n = new internationalization().geti18nLibrary();
 
 const instance = getCurrentInstance();
 
@@ -505,7 +506,7 @@ async function RefreshKey() {
 }
 
 function RemoveKey(keyname) {
-  ElMessageBox.confirm(i18n.DeleyeKeyTip(keyname), i18n.DeleteKey, {
+  ElMessageBox.confirm(i18n.DeleteKeyTip(keyname), i18n.DeleteKey, {
     confirmButtonText: i18n.confirm,
     cancelButtonText: i18n.cancel,
     type: "warning",

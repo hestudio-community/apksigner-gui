@@ -4,7 +4,7 @@ export default {
   cancel: "Cancel",
   DeleteSuccess: "Successfully deleted",
   DeleteKey: "Delete key",
-  DeleyeKeyTip: (keyname) => {
+  DeleteKeyTip: (keyname) => {
     return `Are you sure you want to delete the key "${keyname}"?`;
   },
   AddKey: "Add key",
@@ -44,13 +44,13 @@ export default {
     "apksigner uses this to confirm the maximum Android framework API level at which the APK signature will pass verification. By default, the tool uses the highest possible API level.",
   signingScheme: "Signing Scheme",
   signingSchemeTooltip:
-    "Determines whether apksigner will use the specified signing scheme to sign the given APK package. By default, it is determined jointly by minSDK and maxSDK.",
+    "Determines whether apksigner will use the specified signing scheme to sign the given APK package. By default, it is determined jointly by min SDK and max SDK.",
   autoDecideScheme: "Automatically Decide Signing Scheme for You",
   selectScheme: "Select Signing Scheme",
   zipalignTitle: "zipalign alignment",
   zipalignTooltip:
-    "Optimize the APK file using zipalign before distributing it to end users. If you are building through Android Studio using the Android Gradle Plugin (AGP), this is done automatically.\nYou must use zipalign before signing the APK file. If you make further changes to the APK after signing it with apksigner, the signature will be invalidated.\nIf your APK contains shared libraries (.so files), use -P 16 to ensure they are aligned with the 16KiB page boundary suitable for mmap(2) in both 16KiB and 4KiB devices. For other files, their alignment is determined by zipalign's mandatory alignment parameter, which should be aligned to 4 bytes on both 32-bit and 64-bit systems",
-  useZipalign: "Use Zipalign to Align APK",
+    "Optimize the APK file using zipalign before distributing it to end users. If you are building through Android Studio using the Android Gradle Plugin (AGP), this is done automatically.\nYou must use zipalign before signing the APK file. If you make further changes to the APK after signing it with apksigner, the signature will be invalidated.\nIf your APK contains shared libraries (.so files), use -P 16 to ensure they are aligned with the 16 KiB page boundary suitable for mmap(2) in both 16 KiB and 4 KiB devices. For other files, their alignment is determined by zipalign's mandatory alignment parameter, which should be aligned to 4 bytes on both 32-bit and 64-bit systems",
+  useZipalign: "Use zipalign to Align APK",
   pageSize: "Page size",
   useZopfliRecompress: "Recompress using Zopfli",
   exportApkTo: "Export APK to",
@@ -58,8 +58,6 @@ export default {
   showLog: "Show log",
   sign: "Sign",
   chooseLanguage: "Choose language",
-  chooseFont: "Choose font",
-  systemFontDefault: "System default",
   isChangeLanguageTo: (lang) => {
     return `Do you want to switch the language to ${lang}?`;
   },
@@ -118,4 +116,6 @@ export default {
   checkUpdate: "Check for Updates",
   aboutApp: "About APKSignerGUI",
   reportIssue: "Report Issue",
+  chooseFont: "Select Font",
+  systemFontDefault: "System default font",
 };

@@ -49,7 +49,7 @@ export class internationalization {
 
   /**
    * Transparent userLang Library
-   * @returns {Array} Transparent userLang Library
+   * @returns {Object} Transparent userLang Library
    */
   geti18nLibrary() {
     return this.userLang;

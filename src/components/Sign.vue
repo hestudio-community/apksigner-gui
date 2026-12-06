@@ -227,8 +227,9 @@
 import { ref, reactive, onMounted } from "vue";
 import { FolderOpened, QuestionFilled } from "@element-plus/icons-vue";
 import { ElMessage } from "element-plus";
-import { i18nStore } from "@/stores/i18n.js";
-const i18n = i18nStore();
+import { internationalization } from "@/utils/i18nServices/client.js";
+
+const i18n = new internationalization().geti18nLibrary();
 
 const props = defineProps({
   keyname: {

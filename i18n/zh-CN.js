@@ -4,7 +4,7 @@ export default {
   cancel: "取消",
   DeleteSuccess: "删除成功",
   DeleteKey: "删除密钥",
-  DeleyeKeyTip: (keyname) => {
+  DeleteKeyTip: (keyname) => {
     return `确定要删除密钥 "${keyname}" 吗？`;
   },
   AddKey: "添加密钥",
@@ -57,8 +57,6 @@ export default {
   showLog: "显示日志",
   sign: "签名",
   chooseLanguage: "选择语言",
-  chooseFont: "选择字体",
-  systemFontDefault: "系统默认",
   isChangeLanguageTo: (lang) => {
     return `是否将语言切换为 ${lang} ？`;
   },
@@ -116,4 +114,6 @@ export default {
   checkUpdate: "检查更新",
   aboutApp: "关于 APKSignerGUI",
   reportIssue: "报告问题",
+  chooseFont: "选择字体",
+  systemFontDefault: "系统默认字体",
 };
