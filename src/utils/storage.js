@@ -277,49 +277,48 @@ export function importConfigHandler() {
   });
 
   ipcMain.handle("config:backup", async (event) => {
-    return new Promise((resolve, reject) => {
-      try {
-        const { canceled, filePath } = dialog.showSaveDialog({
-          title: "Backup Configuration",
-          defaultPath: `config-backup-${new Date().toISOString().split("T")[0]}.json`,
-          filters: [
-            { name: "JSON Files", extensions: ["json"] },
-            { name: "All Files", extensions: ["*"] },
-          ],
-        });
-        if (!canceled && filePath) {
-          config.backup(filePath);
-          resolve(true);
-        } else {
-          resolve(false);
-        }
-      } catch (error) {
-        reject(error.message);
+    try {
+      const { canceled, filePath } = await dialog.showSaveDialog({
+        title: "Backup Configuration",
+        defaultPath: `config-backup-${new Date().toISOString().split("T")[0]}.json`,
+        filters: [
+          { name: "JSON Files", extensions: ["json"] },
+          { name: "All Files", extensions: ["*"] },
+        ],
+      });
+      if (!canceled && filePath) {
+        config.backup(filePath);
+        return "success";
+      } else {
+        return "cancal";
       }
-    });
+    } catch (error) {
+      logger.error(error.message);
+      return "error";
+    }
   });
 
   ipcMain.handle("config:restore", async (event) => {
-    return new Promise((resolve, reject) => {
-      try {
-        const { canceled, filePaths } = dialog.showOpenDialog({
-          title: "Restore Configuration",
-          properties: ["openFile"],
-          filters: [
-            { name: "JSON Files", extensions: ["json"] },
-            { name: "All Files", extensions: ["*"] },
-          ],
-        });
-        if (!canceled && filePaths.length > 0) {
-          const success = config.restore(filePaths[0]);
-          resolve(success);
-        } else {
-          resolve(false);
-        }
-      } catch (error) {
-        reject(error.message);
+    try {
+      const { canceled, filePaths } = await dialog.showOpenDialog({
+        title: "Restore Configuration",
+        properties: ["openFile"],
+        filters: [
+          { name: "JSON Files", extensions: ["json"] },
+          { name: "All Files", extensions: ["*"] },
+        ],
+      });
+      if (!canceled && filePaths.length > 0) {
+        const success = config.restore(filePaths[0]);
+        return "success";
+      } else {
+        return "cancal";
       }
-    });
+    } catch (error) {
+      logger.error(error.message);
+      return "error";
+    }
   });
+
   logger.endload("importConfigHandler");
 }

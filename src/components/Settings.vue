@@ -682,22 +682,14 @@ function ChangeAutoCheckUpdate() {
 }
 
 async function backupConfig() {
-  try {
-    const success = await window.electronAPI.backupConfig();
-    if (success) {
-      ElMessage({
-        message: i18n.backupSuccess,
-        type: "success",
-        plain: true,
-      });
-    } else {
-      ElMessage({
-        message: i18n.backupError,
-        type: "error",
-        plain: true,
-      });
-    }
-  } catch (error) {
+  const result = await window.electronAPI.backupConfig();
+  if (result == "success") {
+    ElMessage({
+      message: i18n.backupSuccess,
+      type: "success",
+      plain: true,
+    });
+  } else if (result == "error") {
     ElMessage({
       message: i18n.backupError,
       type: "error",
@@ -707,22 +699,14 @@ async function backupConfig() {
 }
 
 async function restoreConfig() {
-  try {
-    const success = await window.electronAPI.restoreConfig();
-    if (success) {
-      ElMessage({
-        message: i18n.restoreSuccess,
-        type: "success",
-        plain: true,
-      });
-    } else {
-      ElMessage({
-        message: i18n.restoreError,
-        type: "error",
-        plain: true,
-      });
-    }
-  } catch (error) {
+  const result = await window.electronAPI.restoreConfig();
+  if (result == "success") {
+    ElMessage({
+      message: i18n.restoreSuccess,
+      type: "success",
+      plain: true,
+    });
+  } else if (result == "error") {
     ElMessage({
       message: i18n.restoreError,
       type: "error",
