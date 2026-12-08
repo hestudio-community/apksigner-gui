@@ -178,18 +178,14 @@
             :with-header="false"
             size="350"
           >
-            <SettingPage @advanced-setting="checkAdvancedSetting" />
+            <SettingPage />
           </el-drawer>
         </el-header>
         <div class="main">
           <el-scrollbar style="max-height: calc(100vh - 46px)">
             <div style="padding: 20px">
               <el-empty v-if="!openSign" :description="i18n.noKeyTip" />
-              <Sign
-                v-else
-                :keyname="openSign"
-                :advanced-setting="advancedSetting"
-              />
+              <Sign v-else :keyname="openSign" />
             </div>
           </el-scrollbar>
         </div>
@@ -347,8 +343,11 @@ import EditKey from "./components/EditKey.vue";
 import Sign from "./components/Sign.vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { internationalization } from "@/utils/i18nServices/client.js";
+import { useGlobalStore } from "@/stores/global.js";
+import { storeToRefs } from "pinia";
 
 const i18n = new internationalization().geti18nLibrary();
+const globalStore = useGlobalStore();
 
 const instance = getCurrentInstance();
 
@@ -369,7 +368,7 @@ const keyLoading = ref(true);
 const openSign = ref("");
 const sidebarWidth = ref(30);
 const isResizing = ref(false);
-const advancedSetting = ref(false);
+const advancedSetting = storeToRefs(globalStore).advancedSetting;
 
 let startX = 0;
 let resizeRange = 0;

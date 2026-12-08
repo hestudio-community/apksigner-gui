@@ -293,14 +293,16 @@ import { FolderOpened, Back } from "@element-plus/icons-vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { supportLangList } from "@/utils/i18nServices/config.js";
 import { internationalization } from "@/utils/i18nServices/client.js";
+import { useGlobalStore } from "@/stores/global.js";
+import { storeToRefs } from "pinia";
 
 const i18n = new internationalization().geti18nLibrary();
 
-const emit = defineEmits(["advancedSetting"]);
+const globalStore = useGlobalStore();
 
 const apksigner = ref("");
 const zipalign = ref("");
-const advancedSetting = ref(false);
+const advancedSetting = storeToRefs(globalStore).advancedSetting;
 const cleaningTmpDir = ref(false);
 const openAdvancedSettings = ref(false);
 const lang = reactive({
@@ -610,11 +612,9 @@ function openSignAdvancedSetting() {
     }).then(() => {
       advancedSetting.value = true;
       window.electronAPI.config.set("advancedSetting", true);
-      emit("advancedSetting");
     });
   } else {
     window.electronAPI.config.set("advancedSetting", false);
-    emit("advancedSetting");
   }
 }
 
@@ -718,7 +718,6 @@ async function restoreConfig() {
 onMounted(() => {
   apksigner.value = window.electronAPI.config.get("apksigner");
   zipalign.value = window.electronAPI.config.get("zipalign");
-  advancedSetting.value = window.electronAPI.config.get("advancedSetting");
   lang.chooseLang = window.electronAPI.config.get("lang");
   lang.langlist = Object.values(supportLangList);
   CheckAppStore.value = window.electronAPI.AppCheckAppStore();

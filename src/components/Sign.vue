@@ -228,20 +228,20 @@ import { ref, reactive, onMounted } from "vue";
 import { FolderOpened, QuestionFilled } from "@element-plus/icons-vue";
 import { ElMessage } from "element-plus";
 import { internationalization } from "@/utils/i18nServices/client.js";
+import { useGlobalStore } from "@/stores/global.js";
+import { storeToRefs } from "pinia";
 
 const i18n = new internationalization().geti18nLibrary();
+const globalStore = useGlobalStore();
 
 const props = defineProps({
   keyname: {
     type: String,
     required: true,
   },
-  advancedSetting: {
-    type: Boolean,
-    required: true,
-  },
 });
 
+const advancedSetting = storeToRefs(globalStore).advancedSetting;
 const input_apk = ref("");
 const api = reactive({
   auto: {

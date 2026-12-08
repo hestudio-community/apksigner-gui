@@ -127,7 +127,7 @@
             ></el-input-number>
           </div>
         </div>
-        <div v-show="create.advancedSetting">
+        <div v-show="advancedSetting">
           <br />
           <div>
             <text>{{ i18n.name }}</text>
@@ -245,13 +245,17 @@ import { ref, reactive, onMounted } from "vue";
 import { FolderOpened } from "@element-plus/icons-vue";
 import { ElMessage } from "element-plus";
 import { internationalization } from "@/utils/i18nServices/client.js";
+import { useGlobalStore } from "@/stores/global.js";
+import { storeToRefs } from "pinia";
 
 const i18n = new internationalization().geti18nLibrary();
+const globalStore = useGlobalStore();
 
 const name = ref("");
 const keystore = ref("");
 const keyalias = ref("");
 const keypasswd = ref("");
+const advancedSetting = storeToRefs(globalStore).advancedSetting;
 
 const create = reactive({
   open: false,
@@ -261,7 +265,6 @@ const create = reactive({
   keypasswd2: "",
   aliaspasswd: "",
   aliaspasswd2: "",
-  advancedSetting: false,
   year: 100,
   advanceOptions: {
     name: "",
@@ -459,11 +462,4 @@ function createKey() {
     }
   }
 }
-
-onMounted(() => {
-  const advancedSetting = window.electronAPI.config.get("advancedSetting");
-  if (advancedSetting) {
-    create.advancedSetting = advancedSetting;
-  }
-});
 </script>
