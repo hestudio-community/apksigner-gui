@@ -37,11 +37,12 @@
     "eslint": "^10.13.0",
     "eslint-plugin-vue": "^10.11.1",
     "globals": "^17.13.0",
+    "javascript-obfuscator": "^5.9.0",
     "prettier": "3.9.10",
     "typescript": "^7.0.2",
     "vite": "8.3.5",
-    "vue-tsc": "^3.3.13",
-    "javascript-obfuscator": "^5.9.0"
+    "vite-plugin-vue-devtools": "^8.2.1",
+    "vue-tsc": "^3.3.13"
   },
   "dependencies": {
     "@element-plus/icons-vue": "^2.3.2",

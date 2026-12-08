@@ -2,6 +2,7 @@ import { defineConfig } from "vite";
 import vue from "@vitejs/plugin-vue";
 import JavaScriptObfuscator from "javascript-obfuscator";
 import path from "node:path";
+import vueDevTools from "vite-plugin-vue-devtools";
 
 function createObfuscationPlugin() {
   return {
@@ -40,7 +41,9 @@ function createObfuscationPlugin() {
 export default defineConfig(({ mode }) => {
   const isProd = mode === "production";
   return {
-    plugins: isProd ? [vue(), createObfuscationPlugin()] : [vue()],
+    plugins: isProd
+      ? [vue(), createObfuscationPlugin()]
+      : [vue(), vueDevTools()],
     build: {
       sourcemap: isProd ? false : true,
     },
