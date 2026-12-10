@@ -539,6 +539,40 @@ function WindowsMaximize() {
 function changeKey(keyname) {
   openSign.value = keyname;
   window.electronAPI.config.set("lastUseKey", keyname);
+  applyTheme();
+}
+
+async function applyTheme() {
+  if (window.matchMedia("(prefers-color-scheme: dark)").matches) {
+    document.querySelector("html").classList.add("dark");
+    if (darwin.isDarwin) document.body.style.backgroundColor = "transparent";
+    const selectors = await document.querySelectorAll(".keybutton");
+    for (let i = 0; i < selectors.length; i++) {
+      if (darwin.isDarwin)
+        selectors[i].style.backgroundColor = "rgba(0, 0, 0, 0.3)";
+      else selectors[i].style.backgroundColor = "rgba(0, 0, 0, 1.0)";
+      selectors[i].style.color = "var(--el-primary-color)";
+      if (selectors[i].textContent === openSign.value) {
+        selectors[i].style.backgroundColor =
+          "color-mix(in srgb, var(--system-accent) 85%, #000000)";
+        selectors[i].style.color = "#ffffff";
+      }
+    }
+  } else {
+    document.querySelector("html").classList.remove("dark");
+    if (darwin.isDarwin) document.body.style.backgroundColor = "transparent";
+    const selectors = await document.querySelectorAll(".keybutton");
+    for (let i = 0; i < selectors.length; i++) {
+      if (darwin.isDarwin)
+        selectors[i].style.backgroundColor = "rgba(255, 255, 255, 0.3)";
+      else selectors[i].style.backgroundColor = "rgba(255, 255, 255, 1.0)";
+      selectors[i].style.color = "var(--el-primary-color)";
+      if (selectors[i].textContent === openSign.value) {
+        selectors[i].style.backgroundColor = "var(--system-accent)";
+        selectors[i].style.color = "#ffffff";
+      }
+    }
+  }
 }
 
 window.electronAPI.SystemPlatform().then(async (result) => {
@@ -589,58 +623,8 @@ onMounted(() => {
     }
   }
 
-  setInterval(async () => {
-    if (window.matchMedia("(prefers-color-scheme: dark)").matches) {
-      document.querySelector("html").classList.add("dark");
-      if (darwin.isDarwin) {
-        document.body.style.backgroundColor = "transparent";
-        const selectors = await document.querySelectorAll(".keybutton");
-        for (let i = 0; i < selectors.length; i++) {
-          selectors[i].style.backgroundColor = "rgba(0, 0, 0, 0.3)";
-          selectors[i].style.color = "#E5EAF3";
-          if (selectors[i].textContent === openSign.value) {
-            selectors[i].style.backgroundColor = "rgba(209, 136, 3, 1.0)";
-            selectors[i].style.color = "#ffffff";
-          }
-        }
-      } else {
-        const selectors = await document.querySelectorAll(".keybutton");
-        for (let i = 0; i < selectors.length; i++) {
-          selectors[i].style.backgroundColor = "rgba(0, 0, 0, 1.0)";
-          selectors[i].style.color = "#E5EAF3";
-          if (selectors[i].textContent === openSign.value) {
-            selectors[i].style.backgroundColor = "rgba(209, 136, 3, 1.0)";
-            selectors[i].style.color = "#ffffff";
-          }
-        }
-      }
-    } else {
-      document.querySelector("html").classList.remove("dark");
-      if (darwin.isDarwin) {
-        document.body.style.backgroundColor = "transparent";
-        const selectors = await document.querySelectorAll(".keybutton");
-        for (let i = 0; i < selectors.length; i++) {
-          selectors[i].style.backgroundColor = "rgba(255, 255, 255, 0.3)";
-          selectors[i].style.color = "#303133";
-          if (selectors[i].textContent === openSign.value) {
-            selectors[i].style.backgroundColor = "rgba(251, 164, 20, 1.0)";
-            selectors[i].style.color = "#ffffff";
-          }
-        }
-      } else {
-        const selectors = await document.querySelectorAll(".keybutton");
-        for (let i = 0; i < selectors.length; i++) {
-          selectors[i].style.backgroundColor = "rgba(255, 255, 255, 1.0)";
-          selectors[i].style.color = "#303133";
-          if (selectors[i].textContent === openSign.value) {
-            selectors[i].style.backgroundColor = "rgba(251, 164, 20, 1.0)";
-            selectors[i].style.color = "#ffffff";
-          }
-        }
-      }
-    }
-  }, 100);
   RefreshKey().then(() => {
+    applyTheme();
     const lastUseKey = window.electronAPI.config.get("lastUseKey");
     if (lastUseKey && keyList.value.includes(lastUseKey)) {
       openSign.value = lastUseKey;
@@ -651,6 +635,9 @@ onMounted(() => {
       updateKeyTextWidth();
     });
   });
+  window
+    .matchMedia("(prefers-color-scheme: dark)")
+    .addEventListener("change", applyTheme);
   checkAdvancedSetting();
 });
 </script>

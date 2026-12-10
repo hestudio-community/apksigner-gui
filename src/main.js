@@ -25,6 +25,7 @@ import { internationalization } from "@/utils/i18nServices/server";
 import { getSystemFonts } from "@/utils/systemFonts";
 import { CheckAppStore } from "@/utils/CheckAppStore";
 import { CheckUpdate } from "@/utils/CheckUpdate";
+import { createSystemAccentService } from "@/utils/systemAccent/systemAccent.main";
 
 init();
 const logger = new _log("main");
@@ -92,6 +93,9 @@ logger.endload("initializeConfig");
 
 // Save reference to mainWindow for use in IPC handlers
 let mainWindow = null;
+
+// init accentService
+let accentService = null;
 
 const createWindow = () => {
   // Get saved window size or use defaults
@@ -193,6 +197,8 @@ app.whenReady().then(async () => {
   }
 
   const i18n = await new internationalization();
+
+  accentService = createSystemAccentService({ defaultColor: "#fba414" });
 
   const AboutPanel = () => {
     logger.info("Show AboutPanel.");
@@ -646,6 +652,10 @@ ${i18n.geti18n("copyright")}: Copyright © 2026 heStudio Community
       createWindow();
     }
   });
+});
+
+app.on("before-quit", () => {
+  accentService?.dispose();
 });
 
 // Remaining code stays unchanged

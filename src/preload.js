@@ -1,6 +1,7 @@
 // See the Electron documentation for details on how to use preload scripts:
 // https://www.electronjs.org/docs/latest/tutorial/process-model#preload-scripts
 import { contextBridge, ipcRenderer } from "electron";
+import { createSystemAccentBridge } from "@/utils/systemAccent/systemAccent.preload";
 
 contextBridge.exposeInMainWorld("electronAPI", {
   reloadLang: () => ipcRenderer.invoke("system:reloadLang"),
@@ -67,4 +68,5 @@ contextBridge.exposeInMainWorld("electronAPI", {
   checkFileExists: (filePath) =>
     ipcRenderer.invoke("system:checkFileExists", filePath),
   isDevMode: () => ipcRenderer.invoke("system:isDevMode"),
+  systemAccent: createSystemAccentBridge(),
 });

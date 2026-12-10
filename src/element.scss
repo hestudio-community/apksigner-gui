@@ -9,6 +9,76 @@
 @use "element-plus/theme-chalk/src/index.scss" as *;
 @use "element-plus/theme-chalk/src/dark/css-vars.scss" as *;
 
+:root {
+  --system-accent: #fba414;
+
+  --el-color-primary: var(--system-accent);
+  --el-color-primary-light-3: color-mix(
+    in srgb,
+    var(--system-accent) 70%,
+    #ffffff
+  );
+  --el-color-primary-light-5: color-mix(
+    in srgb,
+    var(--system-accent) 50%,
+    #ffffff
+  );
+  --el-color-primary-light-7: color-mix(
+    in srgb,
+    var(--system-accent) 30%,
+    #ffffff
+  );
+  --el-color-primary-light-8: color-mix(
+    in srgb,
+    var(--system-accent) 20%,
+    #ffffff
+  );
+  --el-color-primary-light-9: color-mix(
+    in srgb,
+    var(--system-accent) 10%,
+    #ffffff
+  );
+  --el-color-primary-dark-2: color-mix(
+    in srgb,
+    var(--system-accent) 80%,
+    #000000
+  );
+}
+
+html.dark {
+  --el-color-primary: var(--system-accent);
+  --el-color-primary-light-3: color-mix(
+    in srgb,
+    var(--system-accent) 70%,
+    #141414
+  );
+  --el-color-primary-light-5: color-mix(
+    in srgb,
+    var(--system-accent) 50%,
+    #141414
+  );
+  --el-color-primary-light-7: color-mix(
+    in srgb,
+    var(--system-accent) 30%,
+    #141414
+  );
+  --el-color-primary-light-8: color-mix(
+    in srgb,
+    var(--system-accent) 20%,
+    #141414
+  );
+  --el-color-primary-light-9: color-mix(
+    in srgb,
+    var(--system-accent) 10%,
+    #141414
+  );
+  --el-color-primary-dark-2: color-mix(
+    in srgb,
+    var(--system-accent) 80%,
+    #ffffff
+  );
+}
+
 .el-message {
   border-radius: 15px !important;
   backdrop-filter: blur(4px);
